@@ -400,7 +400,7 @@ Array.prototype.forEach.call($("tabs").children,function(b){b.setAttribute("aria
 /* ===== نظام النقاط ===== */
 var PTS_PER=5,PTS_GOAL=300,PTS_REWARD=5,PT={p:0,r:0,b:0,w:0,h:[],q:[],ph:""};
 /* رقم واتساب صاحب التطبيق بصيغة دولية بدون + (مثال: 966501234567). إذا تُرك فارغاً يفتح واتساب ويختار المستخدم جهة الاتصال */
-var OWNER_WA="";
+var OWNER_WA="966591900740";
 /* إشعار تلقائي على جوالك عبر تطبيق ntfy: ثبّت التطبيق واشترك بهذا الاسم (Topic). غيّره لاسم سرّي خاص فيك */
 var NTFY_TOPIC="wc-1227b0c0a75f5edf";
 try{var pj=JSON.parse(localStorage.getItem("wcpt")||"null");if(pj){PT.p=Math.max(0,+pj.p||0);PT.r=Math.max(0,+pj.r||0);PT.b=pj.b!=null?Math.max(0,+pj.b||0):PT.r;PT.w=Math.max(0,+pj.w||0);PT.q=Array.isArray(pj.q)?pj.q.slice(0,30):[];PT.ph=typeof pj.ph==="string"?pj.ph:"";PT.h=Array.isArray(pj.h)?pj.h.slice(0,20):[]}}catch(x){}
