@@ -73,6 +73,13 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 .wbn span{flex:1}.wbn button{border:0;border-radius:10px;padding:10px 14px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
 #coach,#exl,#demo{min-height:100vh;min-height:100svh}
 [hidden]{display:none!important}
+.wal{position:sticky;top:0;z-index:40;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:10px}
+.wal b{color:var(--acc)}
+.ptc{border-width:2px;border-color:var(--acc)}
+.ptbar{height:14px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 6px}
+.ptbar>i{display:block;height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .5s}
+.ptov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px}
+.ptov .card{max-width:360px;text-align:center;margin:0}
 </style>
 </head>
 <body>
@@ -143,6 +150,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
   <div id="fh"></div>
 </section>
 
+<section id="cards" hidden></section>
 <section id="water" hidden>
   <p class="note" id="wdate" style="margin:0 0 8px"></p>
 </section>
@@ -353,9 +361,10 @@ function mkword(i,at){try{var w=MKW[i];if(!w||!MKB)return;var st=Math.max(0,w[0]
 g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.012);g.gain.setValueAtTime(1,t+du-.03);g.gain.linearRampToValueAtTime(0,t+du);sr.start(t,st,du);MKS.push(sr)}catch(x){}}
 function mkcd(){var t=MKC.currentTime+.08;for(var i=0;i<4;i++)mkword(i,t+i)}
 function mkreps(tgt,per){var t=MKC.currentTime;for(var n=1;n<=Math.min(tgt,20);n++)mkword(3+n,t+n*per/1000)}
+function cnt(n){try{if(USEMK&&MKB&&MKC&&n<=20){if(MKC.state==="suspended")MKC.resume();mkword(3+n,MKC.currentTime+.02)}else sp(String(n))}catch(x){}}
 function mkstop(){MKS.forEach(function(x){try{x.stop()}catch(e){}});MKS=[]}
 document.addEventListener("pointerdown",mkinit,{once:true});
-function stopDemo(){try{if(DAUD)DAUD.pause()}catch(x){}mkstop();clearTimeout(AUTO);clearTimeout(DT);clearInterval(RI);FZ=false;PER=2400;try{speechSynthesis.cancel()}catch(x){}}
+function stopDemo(){var nv=document.getElementById("nyt");if(nv)nv.remove();try{if(DAUD)DAUD.pause()}catch(x){}mkstop();clearTimeout(AUTO);clearTimeout(DT);clearInterval(RI);FZ=false;PER=2400;try{speechSynthesis.cancel()}catch(x){}}
 var FD={};try{FD=JSON.parse(localStorage.getItem("wcf")||"{}")||{}}catch(x){FD={}}
 var FDAY=null;
 function fkey(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)}
@@ -383,10 +392,94 @@ var c=Math.round(+$("fc").value)||0;if(c<0)c=0;if(c>20000)c=20000;(FD[FDAY]=FD[F
 $("fn").value="";$("fc").value="";fsave();frender();$("fn").focus()};
 $("fprev").onclick=function(){fmove(-1)};
 $("fnext").onclick=function(){if(FDAY&&FDAY<fkey(new Date()))fmove(1)};
-function showTab(n){stopDemo();["coach","exl","demo","setup","session","food","water"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=false;
-$(n==="c"?"coach":(n==="f"?"food":(n==="w"?"water":"setup"))).hidden=false;if(n==="c")muList();if(n==="f"){FDAY=null;frender()}if(n==="w"){$("wdate").textContent=fname(fkey(new Date()));drender();wrender()}
+function showTab(n){stopDemo();["coach","exl","demo","setup","session","food","water","cards"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=false;
+$(n==="c"?"coach":(n==="f"?"food":(n==="w"?"water":(n==="k"?"cards":"setup")))).hidden=false;if(n==="k")kRender();if(n==="c")muList();if(n==="f"){FDAY=null;frender()}if(n==="w"){$("wdate").textContent=fname(fkey(new Date()));drender();wrender()}
 Array.prototype.forEach.call($("tabs").children,function(b){b.setAttribute("aria-pressed",b.dataset.t===n)})}
-[["c","تمارين مع الكوتش"],["f",L("🍽️ الأكل","🍽️ Food")],["w",L("💧 الماء","💧 Water")]].forEach(function(t){var b=document.createElement("button");b.type="button";b.dataset.t=t[0];b.textContent=t[1];b.onclick=function(){showTab(t[0])};$("tabs").appendChild(b)});
+[["c","تمارين مع الكوتش"],["f",L("🍽️ الأكل","🍽️ Food")],["w",L("💧 الماء","💧 Water")],["k",L("🎴 البطاقات","🎴 Cards")]].forEach(function(t){var b=document.createElement("button");b.type="button";b.dataset.t=t[0];b.textContent=t[1];b.onclick=function(){showTab(t[0])};$("tabs").appendChild(b)});
+
+/* ===== نظام النقاط ===== */
+var PTS_PER=5,PTS_GOAL=300,PTS_REWARD=5,PT={p:0,r:0,b:0,w:0,h:[],q:[],ph:""};
+/* رقم واتساب صاحب التطبيق بصيغة دولية بدون + (مثال: 966501234567). إذا تُرك فارغاً يفتح واتساب ويختار المستخدم جهة الاتصال */
+var OWNER_WA="";
+/* إشعار تلقائي على جوالك عبر تطبيق ntfy: ثبّت التطبيق واشترك بهذا الاسم (Topic). غيّره لاسم سرّي خاص فيك */
+var NTFY_TOPIC="wc-1227b0c0a75f5edf";
+try{var pj=JSON.parse(localStorage.getItem("wcpt")||"null");if(pj){PT.p=Math.max(0,+pj.p||0);PT.r=Math.max(0,+pj.r||0);PT.b=pj.b!=null?Math.max(0,+pj.b||0):PT.r;PT.w=Math.max(0,+pj.w||0);PT.q=Array.isArray(pj.q)?pj.q.slice(0,30):[];PT.ph=typeof pj.ph==="string"?pj.ph:"";PT.h=Array.isArray(pj.h)?pj.h.slice(0,20):[]}}catch(x){}
+function ptSave(){try{localStorage.setItem("wcpt",JSON.stringify(PT))}catch(x){}}
+(function(){var c=document.createElement("div");c.className="card ptc";c.id="ptc";
+c.innerHTML='<strong style="font-size:18px">⭐ '+L("نقاطك","Your points")+'</strong><p class="big" id="ptn" style="font-size:40px;margin:6px 0 0"></p><div class="ptbar" role="progressbar" aria-valuemin="0" aria-valuemax="'+PTS_GOAL+'"><i id="ptb"></i></div><p class="note" id="pth" style="margin:0"></p><p class="note" id="ptr" style="margin:6px 0 0;font-weight:700" hidden></p>';
+$("coach").insertBefore(c,$("coach").firstChild);
+var pm=document.createElement("p");pm.id="ptmsg";pm.className="msg ok";pm.style.textAlign="center";pm.hidden=true;$("reps").parentNode.insertBefore(pm,$("reps").nextSibling)})();
+
+function walRender(){var w=$("wal");if(!w)return;w.innerHTML='<span>💵 '+L("قابل للسحب: ","Withdrawable: ")+'<b>'+PT.w+'</b> '+L("ريال","riyals")+'</span><span>🔒 '+L("غير قابل للسحب: ","Non-withdrawable: ")+'<b>'+PT.b+'</b> '+L("ريال","riyals")+'</span>'}
+(function(){var w=document.createElement("div");w.id="wal";w.className="wal";var m=document.querySelector("main");m.insertBefore(w,m.firstChild);walRender()})();
+function ptRender(){$("ptn").textContent="\u2066"+PT.p+" / "+PTS_GOAL+"\u2069";$("ptb").style.width=Math.min(100,PT.p/PTS_GOAL*100)+"%";$("ptb").parentNode.setAttribute("aria-valuenow",PT.p);
+$("pth").textContent=L("كل تمرين تخلّصه = "+PTS_PER+" نقاط. لما تجمع "+PTS_GOAL+" نقطة بتاخذ "+PTS_REWARD+" ريال 💰 (رصيد داخل التطبيق، غير قابل للسحب). باقي "+(PTS_GOAL-PT.p)+" نقطة.","Every finished exercise = "+PTS_PER+" points. Reach "+PTS_GOAL+" points and you get "+PTS_REWARD+" riyals 💰 (in-app balance, not withdrawable). "+(PTS_GOAL-PT.p)+" points to go.");
+var r=$("ptr");r.hidden=true;walRender()}
+function ptReward(){var o=document.createElement("div");o.className="ptov";o.setAttribute("role","alertdialog");
+o.innerHTML='<div class="card"><div style="font-size:64px">🎉💰</div><strong style="font-size:24px;display:block;margin:6px 0">'+L("مبروك! جمعت "+PTS_GOAL+" نقطة","Congrats! You reached "+PTS_GOAL+" points")+'</strong><p class="big" style="font-size:34px;margin:6px 0">'+L("بتاخذ "+PTS_REWARD+" ريال","You get "+PTS_REWARD+" riyals")+'</p><p class="note">'+L("الـ "+PTS_REWARD+" ريال رصيد غير قابل للسحب. استمر، والعدّاد بدأ من جديد.","The "+PTS_REWARD+" riyals are a non-withdrawable balance. Keep going, the counter starts again.")+'</p><button class="go" type="button">'+L("تمام","OK")+'</button></div>';
+o.querySelector("button").onclick=function(){o.remove()};document.body.appendChild(o);
+try{if(navigator.vibrate)navigator.vibrate([200,100,200,100,400])}catch(x){}sp(L("مبروك! بتاخذ خمسة ريال","Congratulations! You get five riyals"))}
+function addPts(){PT.p+=PTS_PER;var rw=false;if(PT.p>=PTS_GOAL){PT.p-=PTS_GOAL;PT.r+=PTS_REWARD;PT.b+=PTS_REWARD;rw=true}ptSave();ptRender();
+var m=$("ptmsg");m.textContent=L("⭐ +"+PTS_PER+" نقاط! عندك "+PT.p+" من "+PTS_GOAL,"⭐ +"+PTS_PER+" points! You have "+PT.p+" of "+PTS_GOAL);m.hidden=false;if(rw)ptReward()}
+ptRender();
+
+/* ===== متجر البطاقات ===== */
+/* كل بطاقة: السعر بالريال، والجوائز الممكنة [قيمة الجائزة بالريال، الوزن/الاحتمال] */
+var CARDS=[
+{ic:"🥉",ar:"بطاقة سحب عشوائي",en:"Random draw card",price:2,pr:[[0,35],[1,30],[2,20],[5,12],[10,3]]},
+{ic:"🥈",ar:"بطاقة سحب عشوائي",en:"Random draw card",price:10,pr:[[0,30],[5,30],[10,20],[20,15],[50,5]]},
+{ic:"🥇",ar:"بطاقة سحب عشوائي",en:"Random draw card",price:50,pr:[[0,30],[20,30],[50,20],[100,15],[200,5]]},
+{ic:"💎",ar:"بطاقة سحب عشوائي",en:"Random draw card",price:100,pr:[[0,30],[50,30],[100,20],[200,15],[500,5]]}];
+function kPick(c){var t=0,i;c.pr.forEach(function(x){t+=x[1]});var r=Math.random()*t;for(i=0;i<c.pr.length;i++){r-=c.pr[i][1];if(r<0)return c.pr[i][0]}return 0}
+function kRender(){var box=$("cards");box.innerHTML="";
+var h=document.createElement("div");h.className="card ptc";h.innerHTML='<strong style="font-size:18px">🎴 '+L("متجر البطاقات","Cards store")+'</strong><p style="margin:8px 0 2px;font-weight:700">💵 '+L("قابل للسحب: ","Withdrawable: ")+PT.w+" "+L("ريال","riyals")+'</p><p style="margin:0 0 6px;font-weight:700">🔒 '+L("غير قابل للسحب: ","Non-withdrawable: ")+PT.b+" "+L("ريال","riyals")+'</p><p class="note" style="margin:0">'+L("اشتري بطاقة بالرصيد غير القابل للسحب (من نقاطك)، وتنفتح فوراً. الجوائز اللي بتربحها بتنضاف للرصيد القابل للسحب. السحب بيتم يدوياً عن طريق صاحب التطبيق.","Buy a card with your non-withdrawable balance (from your points). It opens right away. Prizes you win go to your withdrawable balance. Withdrawals are handled manually by the app owner.")+'</p>';box.appendChild(h);
+/* TEST_BTN_START (زر تجريبي مؤقت، يُحذف) */
+var tb=document.createElement("button");tb.type="button";tb.className="link";tb.textContent="🧪 تجربة: خذ 2 ريال قابلين للسحب";tb.onclick=function(){PT.w+=2;ptSave();ptRender();kRender()};box.appendChild(tb);
+/* TEST_BTN_END */
+var wd=document.createElement("div");wd.className="card";
+wd.innerHTML='<strong style="font-size:18px">💵 '+L("سحب الرصيد","Withdraw")+'</strong><p class="note" style="margin:6px 0 10px">'+(PT.w>0?L("اكتب رقم جوالك واضغط سحب. بيوصل طلبك لصاحب التطبيق، وهو بيتواصل معك.","Enter your phone number and tap withdraw. Your request goes to the app owner, who will contact you."):L("ما عندك رصيد قابل للسحب لسا. اربح جوائز من البطاقات.","No withdrawable balance yet. Win prizes from the cards."))+'</p>';
+if(PT.w>0){var ip=document.createElement("input");ip.type="tel";ip.id="kph";ip.inputMode="tel";ip.autocomplete="tel";ip.value=PT.ph||"";ip.placeholder=L("رقم الجوال مثلاً 9665XXXXXXXX","Phone number e.g. 9665XXXXXXXX");ip.dir="ltr";wd.appendChild(ip);
+var wm=document.createElement("p");wm.id="kwm";wm.className="msg";wm.hidden=true;wd.appendChild(wm);
+var wb=document.createElement("button");wb.type="button";wb.className="go";wb.textContent=L("اسحب "+PT.w+" ريال","Withdraw "+PT.w+" riyals");wb.onclick=kWd;wd.appendChild(wb)}
+box.appendChild(wd);
+if(PT.q.length){var qd=document.createElement("div");qd.className="card";qd.innerHTML='<strong>'+L("طلبات السحب","Withdrawal requests")+'</strong>';
+PT.q.slice(0,10).forEach(function(x){var r=document.createElement("div");r.style.cssText="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px";
+var sp=document.createElement("span");sp.className="note";sp.textContent=x.a+" "+L("ريال","riyals")+" · "+x.ph;var bt=document.createElement("button");bt.type="button";bt.className="link";bt.textContent=L("أعد الإرسال","Resend");bt.onclick=function(){kSend(x.a,x.ph)};r.appendChild(sp);r.appendChild(bt);qd.appendChild(r)});
+box.appendChild(qd)}
+CARDS.forEach(function(c,i){var d=document.createElement("div");d.className="card";var top=Math.max.apply(null,c.pr.map(function(x){return x[0]}));
+var list=c.pr.map(function(x){return x[0]?x[0]:L("حظ أوفر","Nothing")}).join(" · ");
+d.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong style="font-size:20px">'+c.ic+" "+L(c.ar,c.en)+'</strong><strong style="font-size:20px;color:var(--acc)">'+c.price+" "+L("ريال","riyals")+'</strong></div><p class="note" style="margin:6px 0 4px">'+L("جائزتها تصل إلى "+top+" ريال","Prize up to "+top+" riyals")+'</p><p class="note" style="margin:0 0 10px">'+L("الجوائز الممكنة: ","Possible prizes: ")+list+'</p>';
+var b=document.createElement("button");b.type="button";b.className="go";var ok=PT.b+PT.w>=c.price;
+b.textContent=ok?L("اشتري وافتح البطاقة","Buy and open card"):L("ناقصك "+(c.price-PT.b-PT.w)+" ريال","You need "+(c.price-PT.b-PT.w)+" more riyals");b.disabled=!ok;if(!ok)b.style.opacity=".45";
+b.onclick=function(){kBuy(i)};d.appendChild(b);box.appendChild(d)});
+if(PT.h.length){var hs=document.createElement("div");hs.className="card";hs.innerHTML='<strong>'+L("آخر البطاقات اللي فتحتها","Cards you opened recently")+'</strong>';
+PT.h.slice(0,10).forEach(function(x){var r=document.createElement("p");r.className="note";r.style.margin="6px 0 0";r.textContent=x.c+" "+L("ريال","riyals")+" → "+(x.w?L("ربحت ","won ")+x.w+" "+L("ريال","riyals"):L("حظ أوفر","nothing"));hs.appendChild(r)});box.appendChild(hs)}}
+
+function kWa(a,ph){var nm=PR?(PR.name+(PR.kn?" "+PR.kn:"")):"";
+var t="طلب سحب من تطبيق مدرّب الأوزان\nالاسم: "+nm+"\nرقم الجوال: "+ph+"\nالمبلغ: "+a+" ريال";
+var u="https://wa.me/"+OWNER_WA+"?text="+encodeURIComponent(t);
+try{window.open(u,"_blank")||(location.href=u)}catch(x){location.href=u}}
+
+function kInfo(ic,tt,tx){var o=document.createElement("div");o.className="ptov";o.setAttribute("role","alertdialog");o.innerHTML='<div class="card"><div style="font-size:60px">'+ic+'</div><strong style="font-size:22px;display:block;margin:6px 0"></strong><p style="margin:6px 0 14px"></p><button class="go" type="button">'+L("تمام","OK")+'</button></div>';
+o.querySelector("strong").textContent=tt;o.querySelector("p").textContent=tx;o.querySelector("button").onclick=function(){o.remove()};document.body.appendChild(o)}
+function kSend(a,ph){var nm=PR?(PR.name+(PR.kn?" "+PR.kn:"")):"",dg=ph.replace(/\D/g,"");
+if(!NTFY_TOPIC){kWa(a,ph);return}
+var body=JSON.stringify({topic:NTFY_TOPIC,title:"💵 طلب سحب: "+a+" ريال",message:"الاسم: "+nm+"\nرقم الجوال: "+ph+"\nالمبلغ: "+a+" ريال",priority:4,tags:["moneybag"],click:"https://wa.me/"+dg});
+var ok=function(){kInfo("✅",L("وصل طلبك","Request received"),L("صاحب التطبيق وصله طلبك ("+a+" ريال)، وبيتواصل معك على الرقم "+ph+".","The app owner got your request ("+a+" riyals) and will contact you on "+ph+"."))};
+var fail=function(){kInfo("⚠️",L("ما قدرنا نرسل الطلب","Couldn't send the request"),L("تأكد من الإنترنت. بنفتح لك واتساب عشان ترسل الطلب بنفسك.","Check your internet. We'll open WhatsApp so you can send it yourself."));setTimeout(function(){kWa(a,ph)},1500)};
+try{fetch("https://ntfy.sh/",{method:"POST",body:body}).then(function(r){r.ok?ok():fail()},fail)}catch(x){fail()}}
+function kWd(){var inp=$("kph"),m=$("kwm"),ph=(inp.value||"").replace(/[٠-٩]/g,function(d){return"٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace(/[^\d+]/g,"");
+var dg=ph.replace(/\D/g,"");if(dg.length<8||dg.length>15){m.className="msg bad";m.textContent=L("اكتب رقم جوال صحيح.","Enter a valid phone number.");m.hidden=false;inp.focus();return}
+if(PT.w<=0)return;var a=PT.w;PT.w=0;PT.ph=ph;PT.q.unshift({a:a,ph:ph,t:Date.now()});PT.q=PT.q.slice(0,30);ptSave();ptRender();kRender();kSend(a,ph)}
+function kBuy(i){var c=CARDS[i];if(PT.b+PT.w<c.price)return;var fromB=Math.min(PT.b,c.price);PT.b-=fromB;PT.w-=c.price-fromB;var w=kPick(c);PT.w+=w;PT.h.unshift({c:c.price,w:w,t:Date.now()});PT.h=PT.h.slice(0,20);ptSave();ptRender();kRender();
+var o=document.createElement("div");o.className="ptov";o.setAttribute("role","alertdialog");
+o.innerHTML='<div class="card"><div style="font-size:72px" id="kf">🎴</div><strong style="font-size:22px;display:block;margin:6px 0" id="kt">'+L("جاري فتح البطاقة...","Opening the card...")+'</strong><p class="big" style="font-size:34px;margin:6px 0" id="kw"></p><button class="go" type="button" id="kc" hidden>'+L("تمام","OK")+'</button></div>';
+document.body.appendChild(o);o.querySelector("#kc").onclick=function(){o.remove()};
+setTimeout(function(){o.querySelector("#kf").textContent=w?"🎉💰":"😅";o.querySelector("#kt").textContent=w?L("مبروك!","Congratulations!"):L("ما طلع شي هالمرة","Nothing this time");
+o.querySelector("#kw").textContent=w?L("ربحت "+w+" ريال","You won "+w+" riyals"):L("حظ أوفر المرة الجاية","Better luck next time");o.querySelector("#kc").hidden=false;
+if(w){try{if(navigator.vibrate)navigator.vibrate([200,100,200])}catch(x){}}},1000)}
+/* ===== نهاية المتجر ===== */
+/* ===== نهاية النقاط ===== */
 function gdone(k){return M[k][1].every(function(x){return DONE[x]})}
 function muList(){var box=$("cmu"),ks=Object.keys(M);box.innerHTML="";
 ks.forEach(function(k,i){var b=document.createElement("button");b.type="button";b.className="item";var n=M[k][1].length,dn=M[k][1].filter(function(x){return DONE[x]}).length,lock=i>0&&!gdone(ks[i-1])&&dn===0;
@@ -394,7 +487,7 @@ b.innerHTML="<span>"+(lock?"🔒 ":"")+M[k][0]+"</span><span class=\"note\">"+(l
 if(lock){b.style.opacity=".45";b.disabled=true}else b.onclick=function(){showMuscle(k,true)};box.appendChild(b)})}
 muList();
 $("exhome").onclick=function(){showTab("c");goTo("coach")};
-function showMuscle(k,au){stopDemo();$("food").hidden=true;$("water").hidden=true;CM=k;["coach","demo","setup","session","profile","goal"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=true;$("exl").hidden=false;$("mt").textContent=M[k][0];coachList();goTo("exl");if(au){var nx=M[k][1].filter(function(x){return!DONE[x]})[0];if(nx){$("prog").textContent=L("بيبدأ التمرين بعد ثواني… 🎬","The exercise starts in a moment… 🎬");AUTO=setTimeout(function(){if(!$("exl").hidden&&CM===k)openDemo(nx)},2500)}}}
+function showMuscle(k,au){stopDemo();$("food").hidden=true;$("water").hidden=true;$("cards").hidden=true;CM=k;["coach","demo","setup","session","profile","goal"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=true;$("exl").hidden=false;$("mt").textContent=M[k][0];coachList();goTo("exl");if(au){var nx=M[k][1].filter(function(x){return!DONE[x]})[0];if(nx){$("prog").textContent=L("بيبدأ التمرين بعد ثواني… 🎬","The exercise starts in a moment… 🎬");AUTO=setTimeout(function(){if(!$("exl").hidden&&CM===k)openDemo(nx)},2500)}}}
 function goTo(id){setTimeout(function(){try{$(id).scrollIntoView({behavior:"smooth",block:"start"})}catch(x){window.scrollTo(0,$(id).offsetTop)}},60)}
 coachList();
 
@@ -480,7 +573,7 @@ var PR=null;
 st.g="ذكر";seg("pg",[["ذكر",tr("ذكر")],["أنثى",tr("أنثى")]],"g");
 function enter(){$("coachimg").src=isF()?FIMG:MIMG;$("coachimg").className="banner"+(isF()?" f":"");$("profile").hidden=true;$("coachimg").hidden=false;$("hi").hidden=false;
 $("hit").textContent=L("أهلاً ","Hi ")+PR.name+(PR.kn?" "+PR.kn:"")+L(" · وزنك "," · weight ")+PR.w+L(" كغ"," kg")+goalTxt();$("goal").hidden=true;coachList();showTab("c")}
-function showProf(){$("food").hidden=true;$("water").hidden=true;$("tabs").hidden=true;$("goal").hidden=true;["coach","exl","demo"].forEach(function(i){$(i).hidden=true});$("coachimg").hidden=true;$("hi").hidden=true;$("profile").hidden=false;
+function showProf(){$("food").hidden=true;$("water").hidden=true;$("cards").hidden=true;$("tabs").hidden=true;$("goal").hidden=true;["coach","exl","demo"].forEach(function(i){$(i).hidden=true});$("coachimg").hidden=true;$("hi").hidden=true;$("profile").hidden=false;
 if(PR){$("pn").value=PR.name;$("pk").value=PR.kn||"";$("pw").value=PR.w;Array.prototype.forEach.call($("pg").children,function(b){if(b.textContent===tr(PR.g))b.onclick()})}}
 $("edit").onclick=showProf;
 $("psave").onclick=function(){var n=$("pn").value.trim(),w=parseFloat($("pw").value);
@@ -489,7 +582,7 @@ if(!(w>=30&&w<=250)){$("pw").focus();$("pw").placeholder=L("اكتب وزنك ب
 PR={name:n,kn:$("pk").value.trim(),w:w,g:st.g,t:(PR&&PR.t)||0};
 try{localStorage.setItem("wcp",JSON.stringify(PR))}catch(x){}
 showGoal()};
-function showGoal(){$("food").hidden=true;$("water").hidden=true;["coach","exl","demo","setup","session","profile"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=true;$("coachimg").hidden=true;$("hi").hidden=true;$("goal").hidden=false;
+function showGoal(){$("food").hidden=true;$("water").hidden=true;$("cards").hidden=true;["coach","exl","demo","setup","session","profile"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=true;$("coachimg").hidden=true;$("hi").hidden=true;$("goal").hidden=false;
 $("gcur").textContent=L("وزنك الحالي: "+PR.w+" كغ","Your current weight: "+PR.w+" kg");$("gt").value=PR.t||"";gdiff();window.scrollTo(0,0)}
 function gdiff(){var t=parseFloat($("gt").value),el=$("gd");if(!(t>=30&&t<=250)){el.hidden=true;return}
 var d=Math.round((t-PR.w)*10)/10;el.textContent=d<0?L("بدك تنزل "+f(-d)+" كغ","You want to lose "+f(-d)+" kg"):d>0?L("بدك تزيد "+f(d)+" كغ","You want to gain "+f(d)+" kg"):L("هدفك نفس وزنك الحالي، يعني تثبيت الوزن","Your goal is your current weight, so maintaining");el.hidden=false}
@@ -501,7 +594,7 @@ PR.t=t;try{localStorage.setItem("wcp",JSON.stringify(PR))}catch(x){}
 enter()};
 function goalTxt(){if(!PR.t)return"";var d=Math.round((PR.t-PR.w)*10)/10;return L(" · هدفك "+PR.t+" كغ"+(d?" (باقي "+f(Math.abs(d))+" كغ)":" (وصلت!)")," · goal "+PR.t+" kg"+(d?" ("+f(Math.abs(d))+" kg to go)":" (reached!)"))}
 try{PR=JSON.parse(localStorage.getItem("wcp")||"null")}catch(x){PR=null}
-function showLang(){$("food").hidden=true;$("water").hidden=true;$("tabs").hidden=true;["coach","exl","demo","setup","session","profile","goal"].forEach(function(i){$(i).hidden=true});$("coachimg").hidden=true;$("hi").hidden=true;$("ttl").hidden=true;$("sbt").hidden=true;$("lang").hidden=false}
+function showLang(){$("food").hidden=true;$("water").hidden=true;$("cards").hidden=true;$("tabs").hidden=true;["coach","exl","demo","setup","session","profile","goal"].forEach(function(i){$(i).hidden=true});$("coachimg").hidden=true;$("hi").hidden=true;$("ttl").hidden=true;$("sbt").hidden=true;$("lang").hidden=false}
 $("lar").onclick=function(){setLang("ar")};
 $("len").onclick=function(){setLang("en")};
 $("lgbtn").onclick=function(){setLang(EN?"ar":"en")};
@@ -528,14 +621,19 @@ $("av").src=$("coachimg").src;$("dname").textContent=nm(e.n);
 FIGS.length=0;$("dfig").innerHTML="";var VE=null;
 var CL=CV()[k];if(CL){VE=document.createElement("img");VE.className="vid";VE.alt=L("الكوتش يسوي "+e.n,"Coach doing "+nm(e.n));VE.src=CL.p;$("dfig").appendChild(VE)}else{var im=document.createElement("img");im.className="vid";im.alt="";im.src=$("coachimg").src;var cp=document.createElement("p");cp.className="note";cp.style.textAlign="center";cp.textContent=L((isF()?"فيديو المدرّبة":"فيديو الكوتش")+" لهذا التمرين لسا ما انضاف. اتبع الشرح تحت وخذ وقتك مع العدّاد.","The coach video for this exercise hasn't been added yet. Follow the instructions below and take your time with the counter.");$("dfig").appendChild(im);$("dfig").appendChild(cp)}
 $("dtips").innerHTML=e.tips.map(function(t){return"<li>"+tr(t)+"</li>"}).join("");
-$("reps").textContent="";PER=CL?CL.per:(e.hold?1000:(jack?1700:2600));FZ=true;lastN=0;
+$("reps").textContent="";$("ptmsg").hidden=true;PER=CL?CL.per:(e.hold?1000:(jack?1700:2600));FZ=true;lastN=0;
 var seq=["3","2","1",L("ابدأ!","Go!")],say=L(["ثلاثة","اثنان","واحد","ابدأ"],["three","two","one","go"]),i=0;
 function step(){$("cd").textContent=seq[i];if(!USEMK)sp(say[i]);i++;DT=setTimeout(i<seq.length?step:go,i<seq.length?1000:700)}
-function go(){FZ=false;T0=performance.now();if(USEMK&&!e.hold)mkreps(tgt,PER);if(VE)VE.src=CL.v+"#"+Date.now();$("cd").textContent="";$("reps").textContent=UN+" 0 "+L("من","of")+" "+tgt;
+function go(){FZ=false;T0=performance.now();if(VE)VE.src=CL.v+"#"+Date.now();$("cd").textContent="";$("reps").textContent=UN+" 0 "+L("من","of")+" "+tgt;
 RI=setInterval(function(){var n=Math.floor((performance.now()-T0)/PER);
-if(n>=tgt){clearInterval(RI);mkstop();FZ=true;if(VE)VE.src=CL.p;$("reps").textContent=UN+" "+tgt+" "+L("من","of")+" "+tgt;$("cd").textContent=L("أحسنت!","Well done!");if(!dfin())sp(L("أحسنت","Well done"));$("dagain").hidden=false;DONE[CK]=1;try{localStorage.setItem("wcex",JSON.stringify(DONE))}catch(x){}showNext();return}
-if(n!==lastN){lastN=n;$("reps").textContent=UN+" "+n+" "+L("من","of")+" "+tgt;if(n>0&&!e.hold&&!USEMK)sp(String(n))}},120)}
-USEMK=mkready();if(USEMK)mkcd();step()}
+if(n>=tgt){clearInterval(RI);mkstop();FZ=true;if(VE)VE.src=CL.p;$("reps").textContent=UN+" "+tgt+" "+L("من","of")+" "+tgt;$("cd").textContent=L("أحسنت!","Well done!");if(!dfin())sp(L("أحسنت","Well done"));$("dagain").hidden=false;DONE[CK]=1;try{localStorage.setItem("wcex",JSON.stringify(DONE))}catch(x){}addPts();showNext();return}
+if(n!==lastN){lastN=n;$("reps").textContent=UN+" "+n+" "+L("من","of")+" "+tgt;if(n>0)cnt(n)}},120)}
+function begin(){USEMK=mkready();if(USEMK)mkcd();step()}
+var ov=document.createElement("div");ov.id="nyt";ov.className="ptov";ov.setAttribute("role","alertdialog");
+ov.innerHTML='<div class="card"><div style="font-size:54px">🤲</div><strong style="font-size:22px;display:block;margin:6px 0">'+L("قبل ما نبدأ","Before we start")+'</strong><p style="font-size:20px;margin:8px 0 14px">'+L("قل «بسم الله»، وانوِ إنك رح تمارس الرياضة لتقوّي جسمك على طاعة الله.","Say “Bismillah”, and make the intention that you are exercising to strengthen your body for the obedience of Allah.")+'</p><button class="go" type="button">'+L("قلت بسم الله ونويت، يلا نبدأ","I said Bismillah and made my intention, let's start")+'</button><button class="link" type="button" style="margin-top:8px">'+L("رجوع","Back")+'</button></div>';
+ov.querySelector(".go").onclick=function(){ov.remove();begin()};
+ov.querySelector(".link").onclick=function(){ov.remove();showMuscle(CM)};
+document.body.appendChild(ov)}
 $("dback").onclick=function(){showMuscle(CM)};
 $("dagain").onclick=function(){openDemo(CK)};
 function mkbw(k,i,N){
