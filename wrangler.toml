@@ -1,0 +1,7 @@
+name = "calorie-api"
+main = "index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+# عدّل إلى نطاق موقعك بالضبط (بدون / في النهاية). يمكن فصل أكثر من نطاق بفاصلة.
+ALLOWED_ORIGIN = "https://YOUR-USERNAME.github.io"

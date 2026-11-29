@@ -161,6 +161,11 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
     <button class="link" id="fprev" type="button">اليوم السابق</button>
     <button class="link" id="fnext" type="button">اليوم التالي</button>
   </div>
+  <div class="card" style="text-align:center">
+    <button class="go" id="fcam" type="button">📷 صوّر أكلتك</button>
+    <input id="fpic" type="file" accept="image/*" capture="environment" hidden>
+    <p class="note" id="fmsg" style="margin:8px 0 0" hidden></p>
+  </div>
   <div class="card">
     <label class="lab" for="fn">شو أكلت؟</label>
     <input id="fn" type="text" maxlength="60" placeholder="مثلاً: رز ودجاج" autocomplete="off">
@@ -229,6 +234,24 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 </section>
 </main>
 
+<script>
+(function(){
+var ANALYZE_URL="https://calorie-api.YOUR-SUBDOMAIN.workers.dev/analyze"; /* غيّره إلى رابط الـ Worker بعد النشر */
+function g(i){return document.getElementById(i)}
+function msg(t,ok){var m=g("fmsg");m.hidden=false;m.textContent=t;m.style.color=ok?"#2e9e5b":""}
+function shrink(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=800,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",0.8).split(",")[1])};im.onerror=function(){rej(new Error("img"))};im.src=u})}
+function analyze(b64){return fetch(ANALYZE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({image:b64})}).then(function(r){if(!r.ok)throw new Error("http"+r.status);return r.json()})}
+function go(){
+var b=g("fcam"),inp=g("fpic");
+b.onclick=function(){inp.value="";inp.click()};
+inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;b.disabled=true;msg("عم نحلّل أكلتك…");
+shrink(f).then(analyze).then(function(r){var n=String(r&&r.name||"").trim().slice(0,60),c=Math.max(0,Math.min(20000,Math.round(+(r&&r.calories)||0)));
+if(!n){msg("ما شفنا أكل بالصورة. جرّب صورة أوضح.");return}
+if(!FDAY)FDAY=fkey(new Date());(FD[FDAY]=FD[FDAY]||[]).push({n:n,c:c,t:Date.now()});fsave();frender();
+msg("انضافت: "+n+" ≈ "+c+" سعرة 🔥 (تقدير تقريبي)",true)}).catch(function(e){msg("ما قدرنا نحلّل الصورة. تأكد من النت وجرّب مرة تانية.")}).then(function(){b.disabled=false})}}
+go();
+})();
+</script>
 <script>
 (function(){
 var FB="https://his123-default-rtdb.firebaseio.com";
