@@ -236,7 +236,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 
 <script>
 (function(){
-var GK="AQ.Ab8RN6L6J04AMJza1201hN8avoMxhHdBSCLRpjgo35y5XGiBnA";
+var GK="AQ.Ab8RN6JtCTKFIxoi9A0UgCTfEdpcq4fu0GB-zRKqOi2aVLnyHw";
 function g(i){return document.getElementById(i)}
 function msg(t,ok){var m=g("fmsg");m.hidden=false;m.textContent=t;m.style.color=ok?"#2e9e5b":""}
 function shrink(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=800,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",0.8).split(",")[1])};im.onerror=function(){rej(new Error("img"))};im.src=u})}
