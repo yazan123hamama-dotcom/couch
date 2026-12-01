@@ -762,7 +762,10 @@ function xkeep(){try{if(!XR.on){if(XKA)XKA.pause();return}
 if(!XKA){if(XBUILD)return;XBUILD=true;(XURL?Promise.resolve(XURL):xtrack()).then(function(url){XURL=url;XBUILD=false;if(!XR.on)return;XKA=new Audio(url);XKA.loop=true;XLAST=0;XKA.volume=xshould()?1:0;var p=XKA.play();if(p&&p.catch)p.catch(function(){})},function(){XBUILD=false});return}
 var p=XKA.play();if(p&&p.catch)p.catch(function(){});
 if(navigator.mediaSession&&!(typeof WR!=="undefined"&&WR.on)){navigator.mediaSession.metadata=new MediaMetadata({title:L("تذكير الرياضة شغّال","Workout reminder is on"),artist:L("مدرّب الأوزان","Weights Coach")});navigator.mediaSession.playbackState="playing"}}catch(x){}}
-function xcheck(){if(!XR.on)return;
+var XRT=0;
+function xreport(){if(!XR.on||!xdone()||Date.now()-XRT<30000)return;XRT=Date.now();var d=new Date(),t=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);try{if(localStorage.getItem("wcdsent")===t)return}catch(e){}
+fetch("https://his123-default-rtdb.firebaseio.com/status/reminder.json",{method:"PUT",body:JSON.stringify({d:t,at:Date.now()})}).then(function(r){if(r.ok)try{localStorage.setItem("wcdsent",t)}catch(e){}}).catch(function(){})}
+function xcheck(){if(!XR.on)return;xreport();
 if(xdone()){var bb=$("xbn");if(bb&&!bb.hidden){bb.hidden=true;xstop()}}
 var tk=XKA&&!XKA.paused;
 if(tk){var ct=XKA.currentTime,sh=xshould();try{XKA.volume=sh?1:0}catch(x){}

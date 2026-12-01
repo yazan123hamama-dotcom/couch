@@ -1,0 +1,43 @@
+name: reminders
+
+# المي: كل نص ساعة | الرياضة: كل ساعة وربع (إلا إذا خلصت تمرين اليوم)
+# من 8 الصبح لـ10 بالليل بتوقيت السعودية/سوريا
+on:
+  schedule:
+    - cron: "*/15 5-19 * * *"
+  workflow_dispatch:
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    env:
+      TZ: Asia/Riyadh
+    steps:
+      - name: Send reminders
+        run: |
+          H=$(date +%H); M=$(date +%M)
+          MIN=$((10#$H*60+10#$M))
+          WATER=0; TRAIN=0
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            WATER=1; TRAIN=1
+          elif [ $MIN -ge 480 ] && [ $MIN -lt 1335 ]; then
+            S=$(( (MIN-480)/15*15 ))
+            if [ $S -le 840 ]; then
+              [ $((S%30)) -eq 0 ] && WATER=1
+              [ $((S%75)) -eq 0 ] && TRAIN=1
+            fi
+          fi
+          if [ $TRAIN -eq 1 ]; then
+            TODAY=$(date +%F)
+            DONE=$(curl -sS https://his123-default-rtdb.firebaseio.com/status/reminder.json | grep -o "\"d\":\"$TODAY\"" || true)
+            if [ -n "$DONE" ] && [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+              echo "خلصت تمرين اليوم، ما في تذكير رياضة"
+            else
+              curl -sS -X POST https://ntfy.sh/ -H "Content-Type: application/json" \
+                -d '{"topic":"wc-train-lhw3ghsj64","title":"تذكير الرياضة 💪","message":"لسا ما خلصت تمرين اليوم؟ قوم يلا نتمرّن 💪","priority":5,"tags":["muscle","alarm_clock"]}'
+            fi
+          fi
+          if [ $WATER -eq 1 ]; then
+            curl -sS -X POST https://ntfy.sh/ -H "Content-Type: application/json" \
+              -d '{"topic":"wc-water-wdxyvf7jjs","title":"تذكير الماء 💧","message":"قوم اشرب ماء وتحرّك شوي 💧","priority":5,"tags":["droplet","alarm_clock"]}'
+          fi
