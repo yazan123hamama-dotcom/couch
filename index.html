@@ -104,6 +104,27 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 #lbd .lr.me{background:var(--soft,rgba(127,127,127,.15));border-radius:10px}
 #lbd .rk{min-width:34px;text-align:center;font-size:20px;font-weight:800}
 #lbd .nm{flex:1;font-weight:600}
+#rbt{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:50;width:64px;height:64px;border:0;background:none;padding:0;cursor:pointer;animation:rb-float 3s ease-in-out infinite}
+@keyframes rb-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+#rbt svg{width:64px;height:64px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
+.rb-eye{animation:rb-blink 4s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes rb-blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.rb-ant{animation:rb-ant 1.6s ease-in-out infinite}
+@keyframes rb-ant{50%{fill:#ffd54f}}
+#rbbadge{position:absolute;top:-2px;right:-2px;background:#ff5252;color:#fff;border-radius:10px;min-width:18px;height:18px;padding:0 4px;font:700 11px/18px sans-serif;text-align:center;display:none}
+#rbp{position:fixed;left:10px;right:10px;max-width:420px;bottom:calc(88px + env(safe-area-inset-bottom,0px));max-height:62vh;z-index:51;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px rgba(0,0,0,.4);display:flex;flex-direction:column;overflow:hidden}
+#rbp[hidden]{display:none}
+#rbp .rbh{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+#rbp .rbh button{background:none;border:0;color:var(--ink);font-size:18px;cursor:pointer;padding:4px 8px}
+#rbm{flex:1;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-height:120px}
+.rbb{max-width:82%;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.5;word-break:break-word;white-space:pre-wrap}
+.rbb.u{align-self:flex-start;background:var(--acc,#7c93ff);color:var(--accInk,#0e1424);border-bottom-right-radius:4px}
+.rbb.b{align-self:flex-end;background:rgba(127,127,127,.18);border-bottom-left-radius:4px}
+.rbb.d{opacity:.7}
+#rbp .rbf{display:flex;gap:8px;padding:8px 10px;border-top:1px solid var(--line)}
+#rbp .rbf input{flex:1;margin:0}
+#rbp .rbf button{border:0;border-radius:10px;padding:0 14px;font:inherit;font-weight:700;background:var(--acc,#7c93ff);color:var(--accInk,#0e1424);cursor:pointer}
+#rbp .rbn{margin:0;padding:0 12px 8px;font-size:11px;opacity:.55;text-align:center}
 </style>
 </head>
 <body>
@@ -234,6 +255,44 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 </section>
 </main>
 
+<button id="rbt" type="button" aria-label="الذكاء الاصطناعي الصغير"><svg viewBox="0 0 64 64" aria-hidden="true"><line x1="32" y1="6" x2="32" y2="14" stroke="#9aa6ff" stroke-width="3" stroke-linecap="round"/><circle class="rb-ant" cx="32" cy="5" r="4" fill="#ff7a90"/><rect x="5" y="27" width="7" height="14" rx="3.5" fill="#9aa6ff"/><rect x="52" y="27" width="7" height="14" rx="3.5" fill="#9aa6ff"/><rect x="10" y="14" width="44" height="40" rx="16" fill="#7c93ff"/><rect x="16" y="22" width="32" height="24" rx="11" fill="#131a33"/><ellipse class="rb-eye" cx="25" cy="33" rx="3.6" ry="4.6" fill="#7df9ff"/><ellipse class="rb-eye" cx="39" cy="33" rx="3.6" ry="4.6" fill="#7df9ff"/><path d="M27 40q5 5 10 0" stroke="#7df9ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="20" cy="40" r="2.4" fill="#ff8fb1" opacity=".8"/><circle cx="44" cy="40" r="2.4" fill="#ff8fb1" opacity=".8"/></svg><span id="rbbadge">0</span></button>
+<div id="rbp" hidden>
+  <div class="rbh"><b>🤖 الذكاء الاصطناعي الصغير</b><button type="button" id="rbx" aria-label="إغلاق">✕</button></div>
+  <div id="rbm"></div>
+  <div class="rbf"><input id="rbi" type="text" maxlength="500" placeholder="اسألني أي شي…" autocomplete="off"><button type="button" id="rbs">إرسال</button></div>
+  <p class="rbn">أسئلتك بتوصل لصاحب التطبيق</p>
+</div>
+<script>
+(function(){
+var FB="https://his123-default-rtdb.firebaseio.com",TOPIC="hidaya-orders-k7q2x9m4",ADMIN="https://yazan123hamama-dotcom.github.io/couch/ai-reply-x7k2m9.html";
+function g(i){return document.getElementById(i)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function uid(){var v=ls("wclbid");if(!v){v="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls("wclbid",v)}return v}
+function nm(){try{return PR&&PR.name?(PR.name+(PR.kn?" "+PR.kn:"")):"مجهول"}catch(e){return "مجهول"}}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var msgs=[],open=false,tm=null;
+function botCount(){var n=0;msgs.forEach(function(m){if(m.f==="b")n++});return n}
+function render(){var h='<div class="rbb b">أهلاً! أنا الذكاء الاصطناعي الصغير 🤖 اسألني أي شي.</div>';
+msgs.forEach(function(m){h+='<div class="rbb '+(m.f==="u"?"u":"b")+'">'+esc(m.x)+'</div>'});
+if(msgs.length&&msgs[msgs.length-1].f==="u")h+='<div class="rbb b d">عم فكر… 🤔</div>';
+var el=g("rbm"),bottom=el.scrollHeight-el.scrollTop-el.clientHeight<60;el.innerHTML=h;if(bottom||open)el.scrollTop=el.scrollHeight;
+var unread=Math.max(0,botCount()-(+ls("wcrbseen")||0)),b=g("rbbadge");
+if(open){ls("wcrbseen",botCount());b.style.display="none"}else{b.textContent=unread;b.style.display=unread?"block":"none"}}
+function load(){if(!ls("wcrbasked"))return;fetch(FB+"/chat/"+uid()+"/msgs.json").then(function(r){return r.json()}).then(function(d){var a=[],k;for(k in (d||{}))if(d[k]&&d[k].x)a.push({f:d[k].f,t:+d[k].t||0,x:d[k].x});a.sort(function(x,y){return x.t-y.t});if(a.length>=msgs.length||!msgs.length){msgs=a}render()}).catch(function(){})}
+function poll(){clearInterval(tm);tm=setInterval(load,open?4000:30000)}
+function toggle(v){open=v;g("rbp").hidden=!v;if(v){render();load();setTimeout(function(){g("rbi").focus()},50)}poll()}
+function send(){var i=g("rbi"),t=i.value.trim();if(!t)return;i.value="";var now=Date.now(),u=uid(),n=nm();
+msgs.push({f:"u",t:now,x:t});ls("wcrbasked","1");render();
+fetch(FB+"/chat/"+u+"/msgs.json",{method:"POST",body:JSON.stringify({f:"u",t:now,x:t})}).catch(function(){});
+fetch(FB+"/chat/"+u+"/meta.json",{method:"PUT",body:JSON.stringify({n:n,t:now})}).catch(function(){});
+fetch("https://ntfy.sh/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topic:TOPIC,title:"🤖 سؤال للذكاء الاصطناعي الصغير",message:n+": "+t,click:ADMIN,tags:["robot"]})}).catch(function(){})}
+g("rbt").onclick=function(){toggle(!open)};
+g("rbx").onclick=function(){toggle(false)};
+g("rbs").onclick=send;
+g("rbi").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();send()}};
+render();poll();setTimeout(load,2500);
+})();
+</script>
 <script>
 (function(){
 var GK="",WK="https://couch-ai.yazan123hamama.workers.dev";
