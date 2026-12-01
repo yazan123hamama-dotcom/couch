@@ -264,7 +264,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 </div>
 <script>
 (function(){
-var FB="https://his123-default-rtdb.firebaseio.com",TOPIC="hidaya-orders-k7q2x9m4",ADMIN="https://yazan123hamama-dotcom.github.io/couch/ai-reply-x7k2m9.html";
+var FB="https://his123-default-rtdb.firebaseio.com",TOPIC="hidaya-orders-k7q2x9m4",ADMIN=new URL("ai-reply-x7k2m9.html",location.href).href;
 function g(i){return document.getElementById(i)}
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
 function uid(){var v=ls("wclbid");if(!v){v="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls("wclbid",v)}return v}
