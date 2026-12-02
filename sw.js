@@ -1,5 +1,6 @@
 // sw.js: دايماً يجيب آخر نسخة من النت، ويستخدم المحفوظة بس لما ينقطع الإنترنت
-const CACHE = "couch-v2";
+// + بيستقبل تنبيهات الماء والرياضة من السيرفر حتى لو التطبيق مسكّر
+const CACHE = "couch-v3";
 
 self.addEventListener("install", () => self.skipWaiting());
 
@@ -25,6 +26,26 @@ self.addEventListener("fetch", (e) => {
         return res;
       })
       .catch(() => caches.match(r).then((m) => m || caches.match("index.html")))
+  );
+});
+
+self.addEventListener("push", (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  const water = d.t === "water";
+  const title = water ? "تذكير الماء 💧" : "تذكير الرياضة 💪";
+  const body = water ? "قوم اشرب ماء وتحرّك شوي 💧" : "لسا ما خلصت تمرين اليوم؟ قوم يلا نتمرّن 💪";
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body,
+      icon: "icon-192.png",
+      badge: "icon-192.png",
+      tag: water ? "water" : "train",
+      renotify: true,
+      requireInteraction: true,
+      vibrate: [300, 150, 300, 150, 600],
+      data: { url: "./" },
+    })
   );
 });
 

@@ -171,6 +171,12 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 <div class="seg" id="tabs" hidden></div>
 
 <section id="coach">
+  <div class="card" id="pcard" style="margin-bottom:14px">
+    <strong style="font-size:18px">🔔 تنبيهات الماء والرياضة</strong>
+    <p class="note" style="margin:6px 0 10px">بتوصلك على جوالك حتى لو التطبيق مسكّر: الماء كل نص ساعة، والرياضة كل ساعة وربع إلا إذا خلصت تمرين اليوم (من 8 الصبح لـ10 بالليل).</p>
+    <button class="go" id="ptog" type="button">🔔 فعّل التنبيهات</button>
+    <p class="note" id="pst" style="margin:10px 0 0" hidden></p>
+  </div>
   <span class="lab">1. اختر العضلة</span>
   <div id="cmu"></div>
 </section>
@@ -291,6 +297,38 @@ g("rbx").onclick=function(){toggle(false)};
 g("rbs").onclick=send;
 g("rbi").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();send()}};
 render();poll();setTimeout(load,2500);
+})();
+</script>
+<script>
+(function(){
+var FB="https://his123-default-rtdb.firebaseio.com",PUB="BHzFlsj6EW4KL44Ls8YOS9FLsKFX9SOhspdu90s3jkB2wbSJydC3TFZKrewI_du4AqXpirnOPrUIWiBY76yd0Ls";
+function g(i){return document.getElementById(i)}
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function uid(){var v=ls("wclbid");if(!v){v="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);ls("wclbid",v)}return v}
+function nm(){try{return PR&&PR.name?(PR.name+(PR.kn?" "+PR.kn:"")):"مجهول"}catch(e){return "مجهول"}}
+function b2u(s){s=s.replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var r=atob(s),a=new Uint8Array(r.length);for(var i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function msg(t,ok){var m=g("pst");if(!m)return;m.hidden=!t;m.textContent=t||"";m.style.color=ok?"#2e9e5b":""}
+function supported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+function setBtn(on){var b=g("ptog");if(b)b.textContent=on?"🔕 إيقاف التنبيهات":"🔔 فعّل التنبيهات"}
+function on(ask){return new Promise(function(res,rej){
+  if(!supported())return rej(new Error("unsupported"));
+  var p=Notification.permission==="default"&&ask?Notification.requestPermission():Promise.resolve(Notification.permission);
+  p.then(function(perm){if(perm!=="granted")throw new Error("denied");return navigator.serviceWorker.ready}).then(function(reg){
+    return reg.pushManager.getSubscription().then(function(sub){return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b2u(PUB)})})}).then(function(sub){
+    var j=sub.toJSON();return fetch(FB+"/push/"+uid()+".json",{method:"PUT",body:JSON.stringify({endpoint:j.endpoint,keys:j.keys,n:nm(),t:Date.now()})}).then(function(r){if(!r.ok)throw new Error("save")})}).then(res,rej)})}
+function off(){return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(sub){return sub?sub.unsubscribe():0}).then(function(){return fetch(FB+"/push/"+uid()+".json",{method:"DELETE"})})}
+function init(){var b=g("ptog");if(!b)return;
+  if(!supported()){b.hidden=true;msg("جوالك أو متصفحك ما بيدعم التنبيهات. على الآيفون لازم تثبّت التطبيق على الشاشة الرئيسية أول.");return}
+  setBtn(ls("wcpush")==="1");
+  b.onclick=function(){b.disabled=true;
+    if(ls("wcpush")==="1"){off().then(function(){ls("wcpush","0");setBtn(false);msg("انوقفت التنبيهات.")}).catch(function(){msg("ما قدرنا نوقفها، جرّب مرة تانية.")}).then(function(){b.disabled=false});return}
+    msg("عم نفعّلها…");
+    on(true).then(function(){ls("wcpush","1");setBtn(true);msg("شغّالة ✅ رح توصلك التنبيهات حتى لو التطبيق مسكّر.",true)}).catch(function(e){
+      var m=String(e&&e.message||e);
+      msg(m==="denied"?"ما أعطيت إذن للإشعارات. فعّله من إعدادات الموقع بكروم ثم جرّب مرة تانية.":m==="unsupported"?"جوالك ما بيدعم التنبيهات.":"ما قدرنا نفعّل التنبيهات، تأكد من النت وجرّب مرة تانية.")}).then(function(){b.disabled=false})};
+  if(ls("wcpush")==="1"&&supported()&&Notification.permission==="granted")setTimeout(function(){on(false).catch(function(){})},4000);
+  setInterval(function(){if(ls("wcpush")==="1"){try{window.__xrep&&window.__xrep()}catch(e){}}},30000)}
+init();
 })();
 </script>
 <script>
@@ -763,8 +801,9 @@ if(!XKA){if(XBUILD)return;XBUILD=true;(XURL?Promise.resolve(XURL):xtrack()).then
 var p=XKA.play();if(p&&p.catch)p.catch(function(){});
 if(navigator.mediaSession&&!(typeof WR!=="undefined"&&WR.on)){navigator.mediaSession.metadata=new MediaMetadata({title:L("تذكير الرياضة شغّال","Workout reminder is on"),artist:L("مدرّب الأوزان","Weights Coach")});navigator.mediaSession.playbackState="playing"}}catch(x){}}
 var XRT=0;
-function xreport(){if(!XR.on||!xdone()||Date.now()-XRT<30000)return;XRT=Date.now();var d=new Date(),t=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);try{if(localStorage.getItem("wcdsent")===t)return}catch(e){}
-fetch("https://his123-default-rtdb.firebaseio.com/status/reminder.json",{method:"PUT",body:JSON.stringify({d:t,at:Date.now()})}).then(function(r){if(r.ok)try{localStorage.setItem("wcdsent",t)}catch(e){}}).catch(function(){})}
+function xreport(){if(!xdone()||Date.now()-XRT<30000)return;var u=null;try{u=localStorage.getItem("wclbid")}catch(e){}if(!u)return;XRT=Date.now();var d=new Date(),t=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);try{if(localStorage.getItem("wcdsent")===t)return}catch(e){}
+fetch("https://his123-default-rtdb.firebaseio.com/status/"+u+".json",{method:"PUT",body:JSON.stringify({d:t,at:Date.now()})}).then(function(r){if(r.ok)try{localStorage.setItem("wcdsent",t)}catch(e){}}).catch(function(){})}
+window.__xrep=xreport;
 function xcheck(){if(!XR.on)return;xreport();
 if(xdone()){var bb=$("xbn");if(bb&&!bb.hidden){bb.hidden=true;xstop()}}
 var tk=XKA&&!XKA.paused;
