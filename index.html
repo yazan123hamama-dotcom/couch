@@ -12,6 +12,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <title>مدرّب الأوزان</title>
+<script>try{if(!localStorage.getItem("wcreset2")){["wcp","wcpt","wcf","wcd","wcex","wcgd","wcwk","wcnl","wcdp","wc2"].forEach(function(k){localStorage.removeItem(k)});localStorage.setItem("wcreset2","1")}}catch(e){}</script>
 <script>(function(){try{var l=null;try{l=localStorage.getItem("wcl")}catch(e){}if(!l&&/^wcl:/.test(window.name||""))l=window.name.slice(4);if(l==="en"){var d=document.documentElement;d.lang="en";d.dir="ltr"}}catch(e){}})()</script>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute("data-theme",localStorage.getItem("wcth")==="light"?"light":"dark")}catch(e){document.documentElement.setAttribute("data-theme","dark")}
@@ -203,13 +204,12 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
   <div class="card" style="text-align:center">
     <button class="go" id="fcam" type="button">📷 صوّر أكلتك</button>
     <input id="fpic" type="file" accept="image/*" capture="environment" hidden>
-    <p class="note" id="fmsg" style="margin:8px 0 0" hidden></p>
   </div>
   <div class="card">
     <label class="lab" for="fn">شو أكلت؟</label>
     <input id="fn" type="text" maxlength="120" placeholder="مثلاً: رز ودجاج" autocomplete="off">
-    <p class="note" style="margin:0 0 10px">اكتب الأكلة والكمية (مثلاً: صحن رز مع نص فروج) ودوس «أضف»، والتطبيق بيحسب لحاله. وإذا بتعرف الأرقام اكتبها.</p>
-    <label class="lab" for="fc">السعرات (اختياري)</label>
+    <p class="note" style="margin:0 0 10px">اكتب الأكلة والكمية (مثلاً: صحن رز مع نص فروج) ودوس «أضف»، والتطبيق بيسجّلها بقيم تقريبية لحاله.</p>
+    <div hidden><label class="lab" for="fc">السعرات (اختياري)</label>
     <input id="fc" type="number" inputmode="numeric" min="0" max="20000" placeholder="مثلاً 450">
     <label class="lab" for="fsf">دهون مشبعة بالغرام (اختياري)</label>
     <input id="fsf" type="number" inputmode="decimal" min="0" max="500" step="0.1" placeholder="مثلاً 8">
@@ -217,7 +217,9 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
     <input id="fch" type="number" inputmode="numeric" min="0" max="5000" placeholder="مثلاً 120">
     <label class="lab" for="fsg">سكريات بالغرام (اختياري)</label>
     <input id="fsg" type="number" inputmode="decimal" min="0" max="1000" step="0.1" placeholder="مثلاً 15">
+    </div>
     <button class="go" id="fadd" type="button">أضف</button>
+    <p class="note" id="fmsg" style="margin:8px 0 0" hidden></p>
   </div>
   <span class="lab">اللي أكلته</span>
   <div id="fl"></div>
@@ -398,11 +400,11 @@ function g(i){return document.getElementById(i)}
 function nm(){try{return PR&&PR.name?(PR.name+(PR.kn?" "+PR.kn:"")):""}catch(e){return ""}}
 function pid(){var k="wclbid";try{var v=localStorage.getItem(k);if(!v){v="p"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem(k,v)}return v}catch(e){return window.__pid||(window.__pid="p"+Math.random().toString(36).slice(2,10))}}
 function score(){try{return Math.round(PT.r/PTS_REWARD*PTS_GOAL+PT.p)}catch(e){return 0}}
-function reg(){var n=nm();if(!FB||!n)return Promise.resolve();return fetch(FB+"/players/"+pid()+".json",{method:"PUT",body:JSON.stringify({n:n,s:score(),t:Date.now()})}).catch(function(){})}
+function reg(){var n=nm();if(!FB||!n)return Promise.resolve();return fetch(FB+"/players/"+pid()+".json",{method:"PUT",body:JSON.stringify({n:n,s:score(),t:Date.now(),r:2})}).catch(function(){})}
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function show(){var el=g("lbl");if(!FB){el.innerHTML='<p class="note">الترتيب لسا مش مفعّل.</p>';return}
 el.innerHTML='<p class="note">عم نحمّل…</p>';
-reg().then(function(){return fetch(FB+"/players.json")}).then(function(r){return r.json()}).then(function(d){var a=[],k,mid=pid();for(k in (d||{}))if(d[k]&&d[k].n&&(k===mid||Date.now()-(+d[k].t||0)<7*864e5))a.push({id:k,n:d[k].n,s:+d[k].s||0});a.sort(function(x,y){return y.s-x.s});a=a.slice(0,50);var m=["🥇","🥈","🥉"];
+reg().then(function(){return fetch(FB+"/players.json")}).then(function(r){return r.json()}).then(function(d){var a=[],k,mid=pid();for(k in (d||{}))if(d[k]&&d[k].n&&d[k].r===2&&(k===mid||Date.now()-(+d[k].t||0)<7*864e5))a.push({id:k,n:d[k].n,s:+d[k].s||0});a.sort(function(x,y){return y.s-x.s});a=a.slice(0,50);var m=["🥇","🥈","🥉"];
 el.innerHTML=a.length?a.map(function(q,i){return '<div class="lr'+(q.id===mid?' me':'')+'"><span class="rk">'+(m[i]||(i+1))+'</span><span class="nm">'+esc(q.n)+'</span><b>'+q.s+' نقطة</b></div>'}).join(""):'<p class="note">ما حدا مسجّل لسا.</p>'}).catch(function(){el.innerHTML='<p class="note">ما قدرنا نحمّل الترتيب. جرّب مرة تانية.</p>'})}
 window.lbShow=show;
 setTimeout(reg,1500);setInterval(reg,60000);
@@ -666,7 +668,7 @@ b.onclick=function(){FDAY=k;frender()};hb.appendChild(b)})}
 $("fadd").onclick=function(){var q=$("fn").value.trim();
 if(q&&window.foodText&&["fc","fsf","fch","fsg"].every(function(i){return $(i).value===""&&!$(i).validity.badInput})){var day=FDAY||fkey(new Date()),btn=$("fadd"),say=function(t){var m=$("fmsg");m.hidden=false;m.textContent=t;m.style.color=""};btn.disabled=true;say(L("عم نحسب أكلتك…","Estimating your food…"));
 window.foodText(q).then(function(v){function n(x,mx){return Math.max(0,Math.min(mx,Math.round((+x||0)*10)/10))}if(!v||!String(v.name||"").trim()){say(L("ما فهمنا الأكلة. اكتبها بشكل أوضح.","We couldn't recognise that food. Try describing it more clearly."));return}
-(FD[day]=FD[day]||[]).push({n:q,c:Math.round(n(v.calories,20000)),sf:n(v.sat_fat,500),ch:Math.round(n(v.cholesterol,5000)),sg:n(v.sugar,1000),t:Date.now()});fsave();$("fn").value="";frender();say(L("انضافت ✓ (الأرقام تقدير تقريبي)","Added ✓ (numbers are estimates)"))}).catch(function(){say(L("ما قدرنا نحسبها هلق. جرّب مرة تانية أو اكتب الأرقام بإيدك.","Couldn't estimate right now. Try again or enter the numbers yourself."))}).then(function(){btn.disabled=false});return}if(!FDAY)FDAY=fkey(new Date());var n=$("fn").value.trim();if(!n){$("fn").focus();return}
+(FD[day]=FD[day]||[]).push({n:q,c:Math.round(n(v.calories,20000)),sf:n(v.sat_fat,500),ch:Math.round(n(v.cholesterol,5000)),sg:n(v.sugar,1000),t:Date.now()});fsave();$("fn").value="";frender();say(L("انضافت ✓ (الأرقام تقدير تقريبي)","Added ✓ (numbers are estimates)"))}).catch(function(){say(L("ما قدرنا نحسبها هلق. جرّب مرة تانية.","Couldn't estimate right now. Please try again."))}).then(function(){btn.disabled=false});return}if(!FDAY)FDAY=fkey(new Date());var n=$("fn").value.trim();if(!n){$("fn").focus();return}
 var c=Math.round(+$("fc").value)||0;if(c<0)c=0;if(c>20000)c=20000;
 function nv(i,mx,d){var v=$(i).value;if(v==="")return undefined;v=+v;if(!(v>=0))return undefined;v=Math.min(mx,v);return d?Math.round(v*10)/10:Math.round(v)}
 var it={n:n,c:c,t:Date.now()},a1=nv("fsf",500,1),a2=nv("fch",5000,0),a3=nv("fsg",1000,1);if(a1!==undefined)it.sf=a1;if(a2!==undefined)it.ch=a2;if(a3!==undefined)it.sg=a3;(FD[FDAY]=FD[FDAY]||[]).push(it);
