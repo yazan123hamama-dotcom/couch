@@ -154,6 +154,10 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
   <input id="pn" type="text" autocomplete="given-name" placeholder="مثلاً: أحمد">
   <label class="lab" for="pk">الكنية</label>
   <input id="pk" type="text" autocomplete="family-name" placeholder="مثلاً: الخطيب">
+  <label class="lab" for="pa">العمر (سنة)</label>
+  <input id="pa" type="number" inputmode="numeric" min="5" max="100" placeholder="مثلاً 35">
+  <label class="lab" for="ph">الطول (سم)</label>
+  <input id="ph" type="number" inputmode="numeric" min="90" max="230" placeholder="مثلاً 170">
   <label class="lab" for="pw">الوزن (كغ)</label>
   <input id="pw" type="number" inputmode="decimal" min="30" max="250" placeholder="مثلاً 75">
   <span class="lab">الجنس</span>
@@ -194,6 +198,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
     <button class="link" id="fprev" type="button">اليوم السابق</button>
     <button class="link" id="fnext" type="button">اليوم التالي</button>
   </div>
+  <div class="card" id="flim"></div>
   <div class="card" id="fnut" hidden></div>
   <div class="card" style="text-align:center">
     <button class="go" id="fcam" type="button">📷 صوّر أكلتك</button>
@@ -202,7 +207,8 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
   </div>
   <div class="card">
     <label class="lab" for="fn">شو أكلت؟</label>
-    <input id="fn" type="text" maxlength="60" placeholder="مثلاً: رز ودجاج" autocomplete="off">
+    <input id="fn" type="text" maxlength="120" placeholder="مثلاً: رز ودجاج" autocomplete="off">
+    <p class="note" style="margin:0 0 10px">اكتب الأكلة والكمية (مثلاً: صحن رز مع نص فروج) ودوس «أضف»، والتطبيق بيحسب لحاله. وإذا بتعرف الأرقام اكتبها.</p>
     <label class="lab" for="fc">السعرات (اختياري)</label>
     <input id="fc" type="number" inputmode="numeric" min="0" max="20000" placeholder="مثلاً 450">
     <label class="lab" for="fsf">دهون مشبعة بالغرام (اختياري)</label>
@@ -371,8 +377,8 @@ function g(i){return document.getElementById(i)}
 function msg(t,ok){var m=g("fmsg");m.hidden=false;m.textContent=t;m.style.color=ok?"#2e9e5b":""}
 function shrink(f){return new Promise(function(res,rej){var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var m=800,w=im.width,h=im.height,k=Math.min(1,m/Math.max(w,h));var c=document.createElement("canvas");c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",0.8).split(",")[1])};im.onerror=function(){rej(new Error("img"))};im.src=u})}
 var MS=["gemini-flash-latest","gemini-2.5-flash","gemini-2.5-flash-lite","gemini-flash-lite-latest"];
-function call(m,b64){var hd={"Content-Type":"application/json"};if(!WK)hd["x-goog-api-key"]=GK;return fetch(WK?(WK+"?m="+encodeURIComponent(m)):("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent"),{method:"POST",headers:hd,body:JSON.stringify({contents:[{role:"user",parts:[{text:'هاي صورة أكلة. اكتب اسم الأكلة بالعربي بشكل قصير، وقدّر السعرات الحرارية الكلية لكل الموجود بالصورة. وقدّر كمان لكل الموجود بالصورة: الدهون المشبعة بالغرام، الكوليسترول بالملغ، السكريات الكلية بالغرام. ردّ فقط بـ JSON بهالشكل: {"name":"...","calories":123,"sat_fat":5.5,"cholesterol":80,"sugar":12}. كل الأرقام أرقام عادية بدون وحدات. إذا ما في أكل بالصورة خلي name فاضي وكل الأرقام صفر.'},{inline_data:{mime_type:"image/jpeg",data:b64}}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})}).then(function(r){return r.json().then(function(d){if(!r.ok){var x=Array.isArray(d)?d[0]:d,e=new Error((x&&x.error&&x.error.message)||("http "+r.status));e.code=r.status;throw e}return d})}).then(function(d){var t=d.candidates[0].content.parts[0].text;return JSON.parse(t.replace(/```json|```/g,"").trim())})}
-function analyze(b64){var i=0,round=0,last=null;function next(){return call(MS[i],b64).catch(function(e){last=e;if(e.code===400||e.code===401||e.code===403)throw e;if(++i<MS.length)return next();if(round++<1){i=0;return new Promise(function(r){setTimeout(r,2500)}).then(next)}throw new Error("v5 "+String(last&&last.message||last).slice(0,120))})}return next()}
+function call(m,b64,txt){var hd={"Content-Type":"application/json"};if(!WK)hd["x-goog-api-key"]=GK;return fetch(WK?(WK+"?m="+encodeURIComponent(m)):("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent"),{method:"POST",headers:hd,body:JSON.stringify({contents:[{role:"user",parts:txt?[{text:'قدّر القيم الغذائية للأكل التالي حسب الكمية المكتوبة (إذا ما في كمية افترض حصة عادية). ردّ فقط بـ JSON بهالشكل: {"name":"...","calories":123,"sat_fat":5.5,"cholesterol":80,"sugar":12}. الدهون المشبعة والسكر بالغرام والكوليسترول بالملغ، أرقام بدون وحدات. إذا النص مش أكل خلي name فاضي. الأكل: '+txt}]:[{text:'هاي صورة أكلة. اكتب اسم الأكلة بالعربي بشكل قصير، وقدّر السعرات الحرارية الكلية لكل الموجود بالصورة. وقدّر كمان لكل الموجود بالصورة: الدهون المشبعة بالغرام، الكوليسترول بالملغ، السكريات الكلية بالغرام. ردّ فقط بـ JSON بهالشكل: {"name":"...","calories":123,"sat_fat":5.5,"cholesterol":80,"sugar":12}. كل الأرقام أرقام عادية بدون وحدات. إذا ما في أكل بالصورة خلي name فاضي وكل الأرقام صفر.'},{inline_data:{mime_type:"image/jpeg",data:b64}}]}],generationConfig:{responseMimeType:"application/json",temperature:0.2}})}).then(function(r){return r.json().then(function(d){if(!r.ok){var x=Array.isArray(d)?d[0]:d,e=new Error((x&&x.error&&x.error.message)||("http "+r.status));e.code=r.status;throw e}return d})}).then(function(d){var t=d.candidates[0].content.parts[0].text;return JSON.parse(t.replace(/```json|```/g,"").trim())})}
+function analyze(b64,txt){var i=0,round=0,last=null;function next(){return call(MS[i],b64,txt).catch(function(e){last=e;if(e.code===400||e.code===401||e.code===403)throw e;if(++i<MS.length)return next();if(round++<1){i=0;return new Promise(function(r){setTimeout(r,2500)}).then(next)}throw new Error("v5 "+String(last&&last.message||last).slice(0,120))})}return next()}
 function go(){
 var b=g("fcam"),inp=g("fpic");
 b.onclick=function(){inp.value="";inp.click()};
@@ -382,6 +388,7 @@ if(!n){msg("ما شفنا أكل بالصورة. جرّب صورة أوضح.");r
 if(!FDAY)FDAY=fkey(new Date());(FD[FDAY]=FD[FDAY]||[]).push({n:n,c:c,sf:sf,ch:ch,sg:sg,t:Date.now()});fsave();frender();
 msg("انضافت: "+n+" ≈ "+c+" سعرة 🔥 · دهون مشبعة "+sf+" غ · كوليسترول "+ch+" ملغ · سكريات "+sg+" غ (تقدير تقريبي)",true)}).catch(function(e){if(/key|credential/i.test(String(e&&e.message)))try{localStorage.removeItem("wcgk")}catch(x){}msg("ما قدرنا نحلّل الصورة ("+String(e&&e.message||e).slice(0,260)+")")}).then(function(){b.disabled=false})}}
 go();
+window.foodText=function(t){return analyze(null,t)};
 })();
 </script>
 <script>
@@ -395,7 +402,7 @@ function reg(){var n=nm();if(!FB||!n)return Promise.resolve();return fetch(FB+"/
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function show(){var el=g("lbl");if(!FB){el.innerHTML='<p class="note">الترتيب لسا مش مفعّل.</p>';return}
 el.innerHTML='<p class="note">عم نحمّل…</p>';
-reg().then(function(){return fetch(FB+"/players.json")}).then(function(r){return r.json()}).then(function(d){var a=[],k,mid=pid();for(k in (d||{}))if(d[k]&&d[k].n)a.push({id:k,n:d[k].n,s:+d[k].s||0});a.sort(function(x,y){return y.s-x.s});a=a.slice(0,50);var m=["🥇","🥈","🥉"];
+reg().then(function(){return fetch(FB+"/players.json")}).then(function(r){return r.json()}).then(function(d){var a=[],k,mid=pid();for(k in (d||{}))if(d[k]&&d[k].n&&(k===mid||Date.now()-(+d[k].t||0)<7*864e5))a.push({id:k,n:d[k].n,s:+d[k].s||0});a.sort(function(x,y){return y.s-x.s});a=a.slice(0,50);var m=["🥇","🥈","🥉"];
 el.innerHTML=a.length?a.map(function(q,i){return '<div class="lr'+(q.id===mid?' me':'')+'"><span class="rk">'+(m[i]||(i+1))+'</span><span class="nm">'+esc(q.n)+'</span><b>'+q.s+' نقطة</b></div>'}).join(""):'<p class="note">ما حدا مسجّل لسا.</p>'}).catch(function(){el.innerHTML='<p class="note">ما قدرنا نحمّل الترتيب. جرّب مرة تانية.</p>'})}
 window.lbShow=show;
 setTimeout(reg,1500);setInterval(reg,60000);
@@ -620,11 +627,21 @@ function fname(k){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]),t=new Date(
 if(k===fkey(t))return L("اليوم","Today")+" · "+ds;if(k===fkey(y))return L("أمس","Yesterday")+" · "+ds;return ds}
 function fmove(n){if(!FDAY)FDAY=fkey(new Date());var p=FDAY.split("-");FDAY=fkey(new Date(+p[0],+p[1]-1,+p[2]+n));frender()}
 function rd(v){return Math.round(v*10)/10}
+function flim(){var a=+(PR&&PR.age)||0,h=+(PR&&PR.h)||0,w=+(PR&&PR.w)||0,f=isF(),k=2000;
+if(a&&a<19)k=a<9?1400:(a<14?1800:(f?2000:2400));else if(a&&h&&w)k=(10*w+6.25*h-5*a+(f?-161:5))*1.375;
+k=Math.round(Math.max(1400,Math.min(3500,k))/50)*50;var sg=Math.round(k*0.1/4);if(a&&a<19)sg=Math.min(25,sg);
+return{k:k,sf:Math.round(k*0.1/9),sg:sg,ch:300}}
+function flimShow(){var el=$("flim");if(!el)return;var m=flim();el.innerHTML='<strong>'+L("المسموح إلك باليوم","Your daily limits")+(PR&&PR.age?L(" (عمرك "+PR.age+")"," (age "+PR.age+")"):"")+'</strong><p style="margin:8px 0">🍬 '+L("سكريات: لحد "+m.sg+" غ","Sugar: up to "+m.sg+" g")+'<br>🧈 '+L("دهون مشبعة: لحد "+m.sf+" غ","Saturated fat: up to "+m.sf+" g")+'<br>🥚 '+L("كوليسترول: لحد "+m.ch+" ملغ","Cholesterol: up to "+m.ch+" mg")+'<br>🔥 '+L("طاقة تقريبية: "+m.k+" سعرة","Energy: about "+m.k+" kcal")+'</p><p class="note" style="margin:0">'+L("⭐ إذا سجّلت أكل يومك (صنفين على الأقل) وضلّيت ضمن حد السكر والدهون، بتاخذ نقطة تاني يوم. وإذا خلّصت هدف الماء بتاخذ نقطة. الأرقام تقديرية ومش نصيحة طبية.","⭐ Log your day (at least 2 items) within the sugar and fat limits to get a point the next day. Reaching your water goal gives a point. Numbers are estimates, not medical advice.")+'</p>'}
+function dpGive(id,msg){var m={};try{m=JSON.parse(localStorage.getItem("wcdp")||"{}")||{}}catch(x){}if(m[id])return;m[id]=1;try{localStorage.setItem("wcdp",JSON.stringify(m))}catch(x){return}
+PT.p+=1;var rw=false;if(PT.p>=PTS_GOAL){PT.p-=PTS_GOAL;PT.r+=PTS_REWARD;PT.b+=PTS_REWARD;rw=true}ptSave();ptRender();if(rw)ptReward();else kInfo("⭐",L("أخذت نقطة!","You got a point!"),msg)}
+function dpFood(){if(!PR||!PR.age||!PR.h)return;var d=new Date();d.setDate(d.getDate()-1);var k=fkey(d),l=FD[k]||[],m=flim(),sf=0,sg=0;
+if(l.length<2||!l.every(function(e){sf+=+e.sf||0;sg+=+e.sg||0;return e.c>0&&e.sf!=null&&e.sg!=null&&e.t&&fkey(new Date(e.t))===k}))return;
+if(sf<=m.sf&&sg<=m.sg)dpGive("f"+k,L("مبارح ضلّيت ضمن حد السكر والدهون 👏","Yesterday you stayed within your sugar and fat limits 👏"))}
 function fnut(list){var el=$("fnut"),sf=0,ch=0,sg=0,has=false;
 list.forEach(function(e){if(e.sf!=null||e.ch!=null||e.sg!=null)has=true;sf+=+e.sf||0;ch+=+e.ch||0;sg+=+e.sg||0});
 if(!has){el.hidden=true;return}
-var rows=[[L("دهون مشبعة","Saturated fat"),sf,13,L("غ","g")],[L("كوليسترول","Cholesterol"),ch,300,L("ملغ","mg")],[L("سكريات","Sugars"),sg,50,L("غ","g")]];
-var ratio=Math.max(sf/13,ch/300),lv=ratio<.6?0:(ratio<1?1:2);
+var rows=[[L("دهون مشبعة","Saturated fat"),sf,flim().sf,L("غ","g")],[L("كوليسترول","Cholesterol"),ch,300,L("ملغ","mg")],[L("سكريات","Sugars"),sg,flim().sg,L("غ","g")]];
+var ratio=Math.max(sf/flim().sf,ch/300),lv=ratio<.6?0:(ratio<1?1:2);
 var h='<strong>'+L("القيم الغذائية لليوم","Nutrition for the day")+'</strong><div style="margin-top:10px">';
 rows.forEach(function(r){var p=r[1]/r[2]*100;h+='<div class="nr"><span>'+r[0]+'</span><span>'+rd(r[1])+' / '+r[2]+' '+r[3]+'</span></div><div class="nb"><i class="'+(p>100?"bad":"")+'" style="width:'+Math.min(100,Math.round(p))+'%"></i></div>'});
 h+='</div><div class="msg '+(lv===0?"ok":(lv===2?"bad":""))+'">'+L("أثر أكل اليوم على الكوليسترول الضار (تقديري): ","Estimated effect of today's food on bad cholesterol (LDL): ")+'<b>'+[L("منخفض ✅","Low ✅"),L("متوسط ⚠️","Medium ⚠️"),L("مرتفع ⛔","High ⛔")][lv]+'</b></div>';
@@ -633,7 +650,7 @@ el.innerHTML=h;el.hidden=false}
 function frender(){var td=fkey(new Date());if(!FDAY)FDAY=td;var list=FD[FDAY]||[],tot=ftotal(FDAY);
 $("fdate").textContent=fname(FDAY);
 $("ftot").textContent=list.length?L("مجموع السعرات: ","Total calories: ")+tot+" kcal · "+list.length+" "+L("أصناف","items"):L("ما في شي مسجّل بهالنهار","Nothing logged for this day");
-fnut(list);$("fnext").disabled=FDAY>=td;$("fnext").style.opacity=FDAY>=td?".4":"1";
+flimShow();fnut(list);$("fnext").disabled=FDAY>=td;$("fnext").style.opacity=FDAY>=td?".4":"1";
 var box=$("fl");box.innerHTML="";
 list.forEach(function(e,i){var row=document.createElement("div");row.className="item";row.style.cursor="default";var a=document.createElement("span");a.textContent=e.n;
 var dt=[];if(e.sf!=null)dt.push(L("دهون مشبعة ","Sat fat ")+e.sf+L(" غ"," g"));if(e.ch!=null)dt.push(L("كوليسترول ","Chol ")+e.ch+L(" ملغ"," mg"));if(e.sg!=null)dt.push(L("سكريات ","Sugars ")+e.sg+L(" غ"," g"));
@@ -646,7 +663,10 @@ var hb=$("fh");hb.innerHTML="";
 Object.keys(FD).sort().reverse().slice(0,14).forEach(function(k){var b=document.createElement("button");b.type="button";b.className="item";if(k===FDAY)b.style.borderColor="var(--acc)";
 var a=document.createElement("span");a.textContent=fname(k);var r=document.createElement("span");r.className="note";r.textContent=ftotal(k)+" kcal";b.appendChild(a);b.appendChild(r);
 b.onclick=function(){FDAY=k;frender()};hb.appendChild(b)})}
-$("fadd").onclick=function(){if(!FDAY)FDAY=fkey(new Date());var n=$("fn").value.trim();if(!n){$("fn").focus();return}
+$("fadd").onclick=function(){var q=$("fn").value.trim();
+if(q&&window.foodText&&["fc","fsf","fch","fsg"].every(function(i){return $(i).value===""&&!$(i).validity.badInput})){var day=FDAY||fkey(new Date()),btn=$("fadd"),say=function(t){var m=$("fmsg");m.hidden=false;m.textContent=t;m.style.color=""};btn.disabled=true;say(L("عم نحسب أكلتك…","Estimating your food…"));
+window.foodText(q).then(function(v){function n(x,mx){return Math.max(0,Math.min(mx,Math.round((+x||0)*10)/10))}if(!v||!String(v.name||"").trim()){say(L("ما فهمنا الأكلة. اكتبها بشكل أوضح.","We couldn't recognise that food. Try describing it more clearly."));return}
+(FD[day]=FD[day]||[]).push({n:q,c:Math.round(n(v.calories,20000)),sf:n(v.sat_fat,500),ch:Math.round(n(v.cholesterol,5000)),sg:n(v.sugar,1000),t:Date.now()});fsave();$("fn").value="";frender();say(L("انضافت ✓ (الأرقام تقدير تقريبي)","Added ✓ (numbers are estimates)"))}).catch(function(){say(L("ما قدرنا نحسبها هلق. جرّب مرة تانية أو اكتب الأرقام بإيدك.","Couldn't estimate right now. Try again or enter the numbers yourself."))}).then(function(){btn.disabled=false});return}if(!FDAY)FDAY=fkey(new Date());var n=$("fn").value.trim();if(!n){$("fn").focus();return}
 var c=Math.round(+$("fc").value)||0;if(c<0)c=0;if(c>20000)c=20000;
 function nv(i,mx,d){var v=$(i).value;if(v==="")return undefined;v=+v;if(!(v>=0))return undefined;v=Math.min(mx,v);return d?Math.round(v*10)/10:Math.round(v)}
 var it={n:n,c:c,t:Date.now()},a1=nv("fsf",500,1),a2=nv("fch",5000,0),a3=nv("fsg",1000,1);if(a1!==undefined)it.sf=a1;if(a2!==undefined)it.ch=a2;if(a3!==undefined)it.sg=a3;(FD[FDAY]=FD[FDAY]||[]).push(it);
@@ -832,7 +852,7 @@ try{var dj=JSON.parse(localStorage.getItem("wcd")||"null");if(dj){WD.goal=dj.goa
 WD.d=wday();
 function dsave(){try{localStorage.setItem("wcd",JSON.stringify(WD))}catch(x){}}
 function dcheck(){if(WD.d!==wday()){WD.d=wday();WD.ml=0;dsave()}}
-function drink(n){dcheck();var was=WD.ml>=WD.goal;WD.ml=Math.max(0,WD.ml+n);dsave();drender();if(!was&&WD.ml>=WD.goal&&n>0)try{if(navigator.vibrate)navigator.vibrate([200,100,200,100,400])}catch(x){}}
+function drink(n){dcheck();var was=WD.ml>=WD.goal;WD.ml=Math.max(0,WD.ml+n);dsave();drender();if(n>0&&WD.ml>=WD.goal)dpGive("w"+wday(),L("خلّصت هدف الماء اليوم 💧","You reached today's water goal 💧"));if(!was&&WD.ml>=WD.goal&&n>0)try{if(navigator.vibrate)navigator.vibrate([200,100,200,100,400])}catch(x){}}
 function drender(){var r=$("wring");if(!r)return;dcheck();var C=2*Math.PI*52,f=Math.min(1,WD.ml/WD.goal);
 $("warc").setAttribute("stroke-dasharray",(C*f)+" "+C);
 $("wml").textContent=WD.ml;$("wgoal").textContent=L("من "+WD.goal+" مل","of "+WD.goal+" ml");
@@ -966,12 +986,15 @@ st.g="ذكر";seg("pg",[["ذكر",tr("ذكر")],["أنثى",tr("أنثى")]],"g"
 function enter(){$("coachimg").src=isF()?FIMG:MIMG;$("coachimg").className="banner"+(isF()?" f":"");$("profile").hidden=true;$("coachimg").hidden=false;$("hi").hidden=false;
 $("hit").textContent=L("أهلاً ","Hi ")+PR.name+(PR.kn?" "+PR.kn:"")+L(" · وزنك "," · weight ")+PR.w+L(" كغ"," kg")+goalTxt();$("goal").hidden=true;coachList();showTab("c")}
 function showProf(){$("food").hidden=true;$("water").hidden=true;$("settings").hidden=true;$("store").hidden=true;$("lbd").hidden=true;$("tabs").hidden=true;$("goal").hidden=true;["coach","exl","demo"].forEach(function(i){$(i).hidden=true});$("coachimg").hidden=true;$("hi").hidden=true;$("profile").hidden=false;
-if(PR){$("pn").value=PR.name;$("pk").value=PR.kn||"";$("pw").value=PR.w;Array.prototype.forEach.call($("pg").children,function(b){if(b.textContent===tr(PR.g))b.onclick()})}}
+if(PR){$("pn").value=PR.name;$("pk").value=PR.kn||"";$("pw").value=PR.w;$("pa").value=PR.age||"";$("ph").value=PR.h||"";Array.prototype.forEach.call($("pg").children,function(b){if(b.textContent===tr(PR.g))b.onclick()})}}
 $("edit").onclick=showProf;
 $("psave").onclick=function(){var n=$("pn").value.trim(),w=parseFloat($("pw").value);
 if(!n){$("pn").focus();$("pn").placeholder=L("اكتب اسمك","Enter your name");return}
 if(!(w>=30&&w<=250)){$("pw").focus();$("pw").placeholder=L("اكتب وزنك بالكيلو","Enter your weight in kg");return}
-PR={name:n,kn:$("pk").value.trim(),w:w,g:st.g,t:(PR&&PR.t)||0};
+var ag=Math.round(+$("pa").value),ht=Math.round(+$("ph").value);
+if(!(ag>=5&&ag<=100)){$("pa").value="";$("pa").focus();$("pa").placeholder=L("اكتب عمرك","Enter your age");return}
+if(!(ht>=90&&ht<=230)){$("ph").value="";$("ph").focus();$("ph").placeholder=L("اكتب طولك بالسنتي","Enter your height in cm");return}
+PR={name:n,kn:$("pk").value.trim(),age:ag,h:ht,w:w,g:st.g,t:(PR&&PR.t)||0};
 try{localStorage.setItem("wcp",JSON.stringify(PR))}catch(x){}
 showGoal()};
 function showGoal(){$("food").hidden=true;$("water").hidden=true;$("settings").hidden=true;$("store").hidden=true;$("lbd").hidden=true;["coach","exl","demo","setup","session","profile"].forEach(function(i){$(i).hidden=true});$("tabs").hidden=true;$("coachimg").hidden=true;$("hi").hidden=true;$("goal").hidden=false;
@@ -986,13 +1009,14 @@ PR.t=t;try{localStorage.setItem("wcp",JSON.stringify(PR))}catch(x){}
 enter()};
 function goalTxt(){if(!PR.t)return"";var d=Math.round((PR.t-PR.w)*10)/10;return L(" · هدفك "+PR.t+" كغ"+(d?" (باقي "+f(Math.abs(d))+" كغ)":" (وصلت!)")," · goal "+PR.t+" kg"+(d?" ("+f(Math.abs(d))+" kg to go)":" (reached!)"))}
 try{PR=JSON.parse(localStorage.getItem("wcp")||"null")}catch(x){PR=null}
+setTimeout(dpFood,2000);setInterval(dpFood,60000);
 function showLang(){$("food").hidden=true;$("water").hidden=true;$("settings").hidden=true;$("store").hidden=true;$("lbd").hidden=true;$("tabs").hidden=true;["coach","exl","demo","setup","session","profile","goal"].forEach(function(i){$(i).hidden=true});$("coachimg").hidden=true;$("hi").hidden=true;$("ttl").hidden=true;$("sbt").hidden=true;$("lang").hidden=false}
 $("lar").onclick=function(){setLang("ar")};
 $("len").onclick=function(){setLang("en")};
 $("lgbtn").onclick=function(){setLang(EN?"ar":"en")};
 if(!LG)showLang();
 else{$("lgbtn").hidden=false;$("lgbtn").textContent=L("English","العربية");
-if(PR&&PR.name&&PR.w&&PR.t)enter();else if(PR&&PR.name&&PR.w)showGoal();else showProf()}
+if(PR&&PR.name&&PR.w&&PR.t&&PR.age&&PR.h)enter();else if(PR&&PR.name&&PR.w&&PR.age&&PR.h)showGoal();else showProf()}
 function coachList(){var ks=M[CM][1],box=$("cex"),dn=ks.filter(function(k){return DONE[k]}).length;box.innerHTML="";
 $("prog").textContent=dn<ks.length?L("خلّص التمرين عشان يفتح اللي بعده · خلصت "+dn+" من "+ks.length,"Finish an exercise to unlock the next · done "+dn+" of "+ks.length):L("خلصت كل التمارين 🎉 · "+dn+" من "+ks.length,"All done 🎉 · "+dn+" of "+ks.length);
 ks.forEach(function(k,i){var b=document.createElement("button");b.type="button";b.className="item";var d=DONE[k],lock=i>0&&!DONE[ks[i-1]]&&!d,fdn=GD[CM]===fkey(new Date())&&gdone(CM);
