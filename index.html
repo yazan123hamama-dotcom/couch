@@ -131,6 +131,18 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 .nb i.bad{background:var(--bad)}
 .nr{display:flex;justify-content:space-between;font-weight:600}
 .nx{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.nrow{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;display:flex;justify-content:space-between;font-weight:600}
+.nrow i{position:absolute;top:0;bottom:0;inset-inline-start:0;background:var(--ok);opacity:.3;transition:width .3s}
+.nrow i.bad{background:var(--bad);opacity:.35}
+.nrow i.nat{background:#e0a100;opacity:.35}
+.nrow span{position:relative;z-index:1}
+main{position:relative;z-index:1}
+#nbg{position:fixed;inset:0;z-index:-1;pointer-events:none;display:flex;align-items:flex-end;justify-content:space-around;padding:0 3% calc(env(safe-area-inset-bottom,0px) + 14px)}
+#nbg .nbc{width:27%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+#nbg .nbc b{font-size:30px;line-height:1.2;opacity:.6;color:var(--ink)}
+#nbg .nbc small{font-size:13px;opacity:.55;color:var(--ink);margin-bottom:8px;text-align:center}
+#nbg .nbc u{display:block;width:100%;text-decoration:none;border-radius:20px 20px 6px 6px;background:var(--c);box-shadow:0 0 36px var(--c),0 0 90px var(--c);opacity:.6;transition:height .5s}
+#food .card{background:color-mix(in srgb,var(--card) 72%,transparent);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 </style>
 </head>
 <body>
@@ -193,6 +205,7 @@ input[type=text]{width:100%;padding:12px;border-radius:10px;border:1.5px solid v
 </section>
 
 <section id="food" hidden>
+  <div id="nbg" aria-hidden="true"></div>
   <div class="card">
     <strong id="fdate" style="font-size:20px"></strong>
     <p class="note" id="ftot" style="margin:6px 0 10px"></p>
@@ -641,14 +654,17 @@ if(l.length<2||!l.every(function(e){sf+=+e.sf||0;sg+=(e.ad!=null?+e.ad:+e.sg)||0
 if(sf<=m.sf&&sg<=m.sg)dpGive("f"+k,L("مبارح ضلّيت ضمن حد السكر والدهون 👏","Yesterday you stayed within your sugar and fat limits 👏"))}
 function fnut(list){var el=$("fnut"),sf=0,ch=0,sg=0,has=false;
 var ns=0,pr=0;list.forEach(function(e){if(e.sf!=null||e.ch!=null||e.sg!=null||e.ad!=null)has=true;sf+=+e.sf||0;ch+=+e.ch||0;sg+=(e.ad!=null?+e.ad:+e.sg)||0;ns+=+e.ns||0;pr+=+e.p||0});
-if(!has){el.hidden=true;return}
+if(!has){el.hidden=true;var b0=$("nbg");if(b0)b0.innerHTML="";return}
 var rows=[[L("دهون مشبعة","Saturated fat"),sf,flim().sf,L("غ","g")],[L("كوليسترول","Cholesterol"),ch,300,L("ملغ","mg")],[L("سكر مضاف","Added sugar"),sg,flim().sg,L("غ","g")],[L("سكر طبيعي","Natural sugar"),ns,0,L("غ","g")],[L("بروتين","Protein"),pr,flim().pr,L("غ","g")]];
 var ratio=Math.max(sf/flim().sf,ch/300),lv=ratio<.6?0:(ratio<1?1:2);
 var h='<strong>'+L("القيم الغذائية لليوم","Nutrition for the day")+'</strong><div style="margin-top:10px">';
-rows.forEach(function(r,i){if(!r[2]){h+='<div class="nr" style="margin-bottom:12px"><span>'+r[0]+'</span><span>'+rd(r[1])+' '+r[3]+'</span></div>';return}var p=r[1]/r[2]*100;h+='<div class="nr"><span>'+r[0]+'</span><span>'+rd(r[1])+' / '+r[2]+' '+r[3]+'</span></div><div class="nb"><i class="'+(p>100&&i!==4?"bad":"")+'" style="width:'+Math.min(100,Math.round(p))+'%"></i></div>'});
+rows.forEach(function(r,i){var p,cl="";if(i===3){var tt=sg+ns;p=tt?ns/tt*100:0;cl="nat"}else{p=r[1]/r[2]*100;if(p>100&&i!==4)cl="bad"}h+='<div class="nrow"><i class="'+cl+'" style="width:'+Math.min(100,Math.round(p))+'%"></i><span>'+r[0]+'</span><span>'+rd(r[1])+(r[2]?' / '+r[2]:'')+' '+r[3]+'</span></div>'});
 h+='</div><div class="msg '+(lv===0?"ok":(lv===2?"bad":""))+'">'+L("أثر أكل اليوم على الكوليسترول الضار (تقديري): ","Estimated effect of today's food on bad cholesterol (LDL): ")+'<b>'+[L("منخفض ✅","Low ✅"),L("متوسط ⚠️","Medium ⚠️"),L("مرتفع ⛔","High ⛔")][lv]+'</b></div>';
 h+='<p class="note" style="margin:10px 0 0">'+L("الكوليسترول الضار (LDL) بينقاس بفحص دم، والأكل بيأثر عليه من خلال الدهون المشبعة والكوليسترول. الحدود تقريبية والأرقام من الصور تقدير.","Bad cholesterol (LDL) is measured by a blood test; food affects it mainly through saturated fat and cholesterol. Limits are approximate and photo numbers are estimates.")+'</p>';
-el.innerHTML=h;el.hidden=false}
+el.innerHTML=h;el.hidden=false;
+var bg=$("nbg");if(bg){var tt2=sg+ns,lm=flim(),B=[[L("سكر مضاف","Added sugar"),sg,lm.sg,sg>lm.sg?"#ff5a4d":"#00e5f0"],[L("سكر طبيعي","Natural sugar"),ns,0,"#ffb300"],[L("بروتين","Protein"),pr,lm.pr,"#2ee6a0"]],hh="";
+B.forEach(function(x,i){var p=i===1?(tt2?ns/tt2*100:0):x[1]/x[2]*100;p=Math.max(2,Math.min(100,p));hh+='<div class="nbc"><b>'+rd(x[1])+'</b><small>'+x[0]+(x[2]?' / '+x[2]:'')+' '+L("غ","g")+'</small><u style="--c:'+x[3]+';height:'+(p*0.55).toFixed(1)+'vh"></u></div>'});
+bg.innerHTML=hh}}
 function frender(){var td=fkey(new Date());if(!FDAY)FDAY=td;var list=FD[FDAY]||[],tot=ftotal(FDAY);
 $("fdate").textContent=fname(FDAY);
 $("ftot").textContent=list.length?L("مجموع السعرات: ","Total calories: ")+tot+" kcal · "+list.length+" "+L("أصناف","items"):L("ما في شي مسجّل بهالنهار","Nothing logged for this day");
