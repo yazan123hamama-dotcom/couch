@@ -655,14 +655,19 @@ if(armed&&d>TH){armed=false;var dt=t-lastStep;if(dt<280)return;if(dt>1500)streak
 else if(!armed&&d<TH*0.4)armed=true}
 function lock(){try{if(navigator.wakeLock&&!WLK)navigator.wakeLock.request("screen").then(function(l){WLK=l;l.addEventListener("release",function(){WLK=null})},function(){})}catch(x){}}
 function unlock(){try{if(WLK){WLK.release();WLK=null}}catch(x){}}
+/* تطبيق الأندرويد: الخطوات من عدّاد الجوال نفسه (يعدّ والشاشة مقفلة) */
+var NP=null,NLAST=null;
+try{if(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()){NP=Capacitor.registerPlugin?Capacitor.registerPlugin("Steps"):Capacitor.Plugins.Steps}}catch(x){}
+function npoll(){if(!NP||!LIS)return;NP.getSteps().then(function(r){var t=+r.today;if(NLAST!==null&&t>NLAST)add(t-NLAST);NLAST=t;try{localStorage.setItem("wcnl",String(t))}catch(x){}draw()}).catch(function(e){msg(L("ما قدرنا نقرأ عدّاد الخطوات. تأكد من إذن النشاط البدني للتطبيق.","Couldn't read the step counter. Make sure physical activity permission is allowed."))})}
+if(NP){setInterval(npoll,3000);document.addEventListener("visibilitychange",function(){if(!document.hidden)npoll()})}
 function msg(t,ok){var m=$("stpm");if(!m)return;m.hidden=!t;m.textContent=t||"";m.style.color=ok?"#2e9e5b":""}
-function listen(){window.addEventListener("devicemotion",onMotion);LIS=true;GOT=false;warm=0;streak=0;armed=true;lock();draw();
+function listen(){if(NP){LIS=true;try{var q=localStorage.getItem("wcnl");NLAST=q===null?null:+q}catch(x){NLAST=null}msg("");npoll();draw();return}window.addEventListener("devicemotion",onMotion);LIS=true;GOT=false;warm=0;streak=0;armed=true;lock();draw();
 setTimeout(function(){if(LIS&&!GOT)msg(L("ما وصلتنا حركة من حسّاسات الجهاز. جرّب من الجوال (متصفح الجوال أو التطبيق المثبّت).","No motion data from the device sensors. Try on your phone (mobile browser or installed app)."))},3500)}
-function startW(){var DM=window.DeviceMotionEvent;msg("");
+function startW(){var DM=window.DeviceMotionEvent;msg("");if(NP){listen();try{localStorage.setItem("wcwkon","1")}catch(x){}return}
 if(!DM){msg(L("جوالك أو متصفحك ما بيدعم حسّاس الحركة.","Your phone or browser doesn't support the motion sensor."));return}
 if(typeof DM.requestPermission==="function"){DM.requestPermission().then(function(r){if(r==="granted"){listen();try{localStorage.setItem("wcwkon","1")}catch(x){}}else msg(L("ما أعطيت إذن حسّاس الحركة. فعّله من إعدادات الجوال ثم جرّب مرة تانية.","Motion access wasn't allowed. Enable it in your phone settings and try again."))}).catch(function(){msg(L("ما قدرنا نفعّل حسّاس الحركة.","Couldn't enable the motion sensor."))})}
 else{listen();try{localStorage.setItem("wcwkon","1")}catch(x){}}}
-function stopW(){window.removeEventListener("devicemotion",onMotion);LIS=false;unlock();wsv();try{localStorage.setItem("wcwkon","0")}catch(x){}msg("");draw()}
+function stopW(){window.removeEventListener("devicemotion",onMotion);LIS=false;NLAST=null;try{localStorage.removeItem("wcnl")}catch(x){}unlock();wsv();try{localStorage.setItem("wcwkon","0")}catch(x){}msg("");draw()}
 function draw(){var n=$("stpn");if(!n)return;var s=cnt(),g=WK.goal,w=(typeof PR!=="undefined"&&PR&&+PR.w)||70;
 n.innerHTML=s+"<small>"+L("خطوة","steps")+"</small>";
 $("stpb").style.width=Math.min(100,s/g*100)+"%";$("stpb").parentNode.setAttribute("aria-valuenow",s);$("stpb").parentNode.setAttribute("aria-valuemax",g);
@@ -682,14 +687,13 @@ sec.innerHTML='<div class="card ptc"><strong style="font-size:18px">👟 '+L("ع
 +'<button class="go" id="stpt" type="button"></button>'
 +'<p class="msg" id="stpm" style="margin:10px 0 0" hidden></p>'
 +'<button class="link" id="stpr" type="button" style="margin-top:8px">'+L("تصفير خطوات اليوم","Reset today's steps")+'</button>'
-+'<button class="go" id="tst5" type="button" style="margin-top:12px">'+L("🧪 تجربة: +5 ريال","🧪 Test: +5 riyals")+'</button></div>'
++'</div>'
 +'<div class="card"><strong style="font-size:18px">🎯 '+L("هدف اليوم","Daily goal")+'</strong><div class="seg" id="stpgl" style="margin:10px 0 0"></div></div>'
 +'<span class="lab">'+L("آخر الأيام","Recent days")+'</span><div id="stph"></div>'
 +'<p class="note" style="margin-top:10px">'+L("العدّاد بيحسب الخطوات من حسّاس حركة الجوال، فخلّي الجوال معك (بالجيب أو باليد) وخلّي التطبيق مفتوح. بيخلّي الشاشة شغّالة وانت عم تعدّ. الأرقام تقريبية.","The counter counts steps from your phone's motion sensor, so keep the phone on you (pocket or hand) and keep the app open. It keeps the screen on while counting. Numbers are approximate.")+'</p>';
 document.querySelector("main").appendChild(sec);
 [5000,8000,10000,12000].forEach(function(m){var b=document.createElement("button");b.type="button";b.dataset.m=m;b.textContent=m;b.onclick=function(){WK.goal=m;wsv();draw()};$("stpgl").appendChild(b)});
 $("stpt").onclick=function(){if(LIS)stopW();else startW()};
-$("tst5").onclick=function(){try{PT.b+=5;PT.r+=5;ptSave();ptRender();msg(L("انضاف 5 ريال لرصيدك ✓ (الرصيد: "+PT.b+")","+5 riyals added ✓ (balance: "+PT.b+")"),true)}catch(x){msg(L("ما اشتغل الزر: "+x.message,"Failed: "+x.message))}};
 $("stpr").onclick=function(){if(window.confirm(L("تصفّر خطوات اليوم؟","Reset today's steps?"))){delete WK.d[tk()];wsv();draw()}};
 /* زر القائمة + إظهار/إخفاء القسم من غير ما نغيّر باقي الشاشات */
 var tb=document.createElement("button");tb.type="button";tb.dataset.t="wk";tb.textContent=L("👟 المشي","👟 Walking");tb.onclick=function(){showTab("wk")};
