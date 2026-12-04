@@ -30,5 +30,5 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ] , "shortcuts": [{"name": "ملخص اليوم", "short_name": "ملخص", "url": "./#widget"}]
 }
